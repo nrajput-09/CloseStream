@@ -113,7 +113,11 @@ export const api = {
   }): Promise<AuthResponse> {
     const res = isMockMode
       ? await mockBackend.register(input)
-      : await request<AuthResponse>('/auth/register', { method: 'POST', body: JSON.stringify(input) });
+      : await request<AuthResponse>(
+          '/auth/register',
+          { method: 'POST', body: JSON.stringify(input) },
+          false
+        );
     if (res.accessToken) setAuthSession(res.accessToken, res.user.id);
     return res;
   },
@@ -121,7 +125,11 @@ export const api = {
   async login(input: { email: string; password: string }): Promise<AuthResponse> {
     const res = isMockMode
       ? await mockBackend.login(input)
-      : await request<AuthResponse>('/auth/login', { method: 'POST', body: JSON.stringify(input) });
+      : await request<AuthResponse>(
+          '/auth/login',
+          { method: 'POST', body: JSON.stringify(input) },
+          false
+        );
     if (res.accessToken && !res.requires2FA) setAuthSession(res.accessToken, res.user.id);
     return res;
   },
@@ -129,10 +137,14 @@ export const api = {
   async verifyLoginTwoFactor(userId: string, code: string, pendingToken?: string): Promise<AuthResponse> {
     const res = isMockMode
       ? await mockBackend.verifyLoginTwoFactor(userId, code, pendingToken)
-      : await request<AuthResponse>('/auth/2fa/verify-login', {
-          method: 'POST',
-          body: JSON.stringify({ userId, code, pendingToken }),
-        });
+      : await request<AuthResponse>(
+          '/auth/2fa/verify-login',
+          {
+            method: 'POST',
+            body: JSON.stringify({ userId, code, pendingToken }),
+          },
+          false
+        );
     setAuthSession(res.accessToken, res.user.id);
     return res;
   },
@@ -208,10 +220,14 @@ export const api = {
   async forgotPassword(email: string): Promise<{ detail: string; previewToken?: string }> {
     return isMockMode
       ? mockBackend.forgotPassword(email)
-      : request<{ detail: string }>('/auth/forgot-password', {
-          method: 'POST',
-          body: JSON.stringify({ email }),
-        });
+      : request<{ detail: string }>(
+          '/auth/forgot-password',
+          {
+            method: 'POST',
+            body: JSON.stringify({ email }),
+          },
+          false
+        );
   },
 
   async resetPassword(token: string, newPassword: string): Promise<{ detail: string }> {
