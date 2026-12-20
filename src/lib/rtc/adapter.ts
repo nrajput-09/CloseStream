@@ -1,0 +1,475 @@
+import { realtime } from '../realtime';
+
+export type RtcErrorKind =
+  | 'permission-denied'
+  | 'no-device'
+  | 'device-in-use'
+  | 'unsupported'
+  | 'unknown';
+
+export interface RtcMediaError {
+  kind: RtcErrorKind;
+  message: string;
+}
+
+export interface MediaDeviceOption {
+  deviceId: string;
+  label: string;
+  kind: MediaDeviceKind;
+}
+
+export interface ScreenShareOptions {
+  withAudio?: boolean;
+  quality?: 'smooth' | 'crisp';
+}
+
+export interface RTCEvent {
+  type: 'remote-stream' | 'remote-stream-removed' | 'speaking' | 'screen-ended' | 'error';
+  userId?: string;
+  stream?: MediaStream;
+  speaking?: boolean;
+  error?: RtcMediaError;
+}
+
+export interface RTCAdapter {
+  join(
+    channelId: string,
+    userId: string,
+    opts?: { audioDeviceId?: string; videoDeviceId?: string; withVideo?: boolean }
+  ): Promise<{ localStream: MediaStream | null; error?: RtcMediaError }>;
+  leave(): void;
+  setAudioEnabled(enabled: boolean): void;
+  setVideoEnabled(enabled: boolean, deviceId?: string): Promise<RtcMediaError | null>;
+  startScreenShare(opts?: ScreenShareOptions): Promise<{ stream: MediaStream | null; error?: RtcMediaError }>;
+  stopScreenShare(): void;
+  switchAudioInput(deviceId: string): Promise<RtcMediaError | null>;
+  listDevices(): Promise<MediaDeviceOption[]>;
+  getLocalStream(): MediaStream | null;
+  getScreenStream(): MediaStream | null;
+  onEvent(listener: (ev: RTCEvent) => void): () => void;
+}
+
+function classifyMediaError(err: unknown): RtcMediaError {
+  if (err instanceof DOMException) {
+    if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+      return {
+        kind: 'permission-denied',
+        message: 'Microphone or camera permission was denied. Allow access in your browser settings and retry.',
+      };
+    }
+    if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+      return {
+        kind: 'no-device',
+        message: 'No microphone or camera was detected on this device.',
+      };
+    }
+    if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+      return {
+        kind: 'device-in-use',
+        message: 'Your microphone or camera is currently in use by another app.',
+      };
+    }
+  }
+  return {
+    kind: 'unknown',
+    message: 'Could not start media stream. Check your audio/video hardware and retry.',
+  };
+}
+
+function buildIceServers(): RTCIceServer[] {
+  const stun = (import.meta.env.VITE_STUN_URL || 'stun:stun.l.google.com:19302').trim();
+  const servers: RTCIceServer[] = [{ urls: stun }];
+  const turnUrl = (import.meta.env.VITE_TURN_URL || '').trim();
+  const turnUser = (import.meta.env.VITE_TURN_USER || '').trim();
+  const turnPass = (import.meta.env.VITE_TURN_PASS || '').trim();
+  if (turnUrl) {
+    servers.push({
+      urls: turnUrl,
+      username: turnUser || undefined,
+      credential: turnPass || undefined,
+    });
+  }
+  return servers;
+}
+
+class MeshWebRTCAdapter implements RTCAdapter {
+  private channelId: string | null = null;
+  private userId: string | null = null;
+  private localStream: MediaStream | null = null;
+  private screenStream: MediaStream | null = null;
+  private peers = new Map<string, RTCPeerConnection>();
+  private listeners = new Set<(ev: RTCEvent) => void>();
+  private unsubSignal: (() => void) | null = null;
+  private unsubJoin: (() => void) | null = null;
+  private unsubLeave: (() => void) | null = null;
+  private audioCtx: AudioContext | null = null;
+  private speakingTimer: number | null = null;
+  private lastSpeaking = false;
+
+  async join(
+    channelId: string,
+    userId: string,
+    opts?: { audioDeviceId?: string; videoDeviceId?: string; withVideo?: boolean }
+  ): Promise<{ localStream: MediaStream | null; error?: RtcMediaError }> {
+    this.leave();
+    this.channelId = channelId;
+    this.userId = userId;
+
+    this.bindSignaling();
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      const error: RtcMediaError = {
+        kind: 'unsupported',
+        message: 'Your browser does not support WebRTC audio/video capture.',
+      };
+      this.emit({ type: 'error', error });
+      return { localStream: null, error };
+    }
+
+    try {
+      const constraints: MediaStreamConstraints = {
+        audio: opts?.audioDeviceId
+          ? { deviceId: { exact: opts.audioDeviceId } }
+          : true,
+        video: opts?.withVideo
+          ? opts.videoDeviceId
+            ? { deviceId: { exact: opts.videoDeviceId } }
+            : true
+          : false,
+      };
+      this.localStream = await navigator.mediaDevices.getUserMedia(constraints);
+      this.startSpeakingMonitor(this.localStream);
+      return { localStream: this.localStream };
+    } catch (err) {
+      const error = classifyMediaError(err);
+      this.emit({ type: 'error', error });
+      return { localStream: null, error };
+    }
+  }
+
+  leave(): void {
+    this.stopSpeakingMonitor();
+    this.localStream?.getTracks().forEach((t) => t.stop());
+    this.localStream = null;
+    this.stopScreenShare();
+    for (const [, pc] of this.peers) {
+      pc.close();
+    }
+    this.peers.clear();
+    this.unsubSignal?.();
+    this.unsubJoin?.();
+    this.unsubLeave?.();
+    this.unsubSignal = null;
+    this.unsubJoin = null;
+    this.unsubLeave = null;
+    this.channelId = null;
+    this.userId = null;
+  }
+
+  setAudioEnabled(enabled: boolean): void {
+    this.localStream?.getAudioTracks().forEach((t) => {
+      t.enabled = enabled;
+    });
+  }
+
+  async setVideoEnabled(enabled: boolean, deviceId?: string): Promise<RtcMediaError | null> {
+    if (!this.localStream) {
+      if (!enabled) return null;
+      if (!navigator.mediaDevices?.getUserMedia) {
+        return { kind: 'unsupported', message: 'Camera is not supported in this browser.' };
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: deviceId ? { deviceId: { exact: deviceId } } : true,
+        });
+        this.localStream = stream;
+        return null;
+      } catch (err) {
+        return classifyMediaError(err);
+      }
+    }
+
+    const existing = this.localStream.getVideoTracks();
+    if (!enabled) {
+      existing.forEach((t) => {
+        t.stop();
+        this.localStream?.removeTrack(t);
+      });
+      return null;
+    }
+
+    if (existing.length > 0) {
+      existing.forEach((t) => {
+        t.enabled = true;
+      });
+      return null;
+    }
+
+    try {
+      const cam = await navigator.mediaDevices.getUserMedia({
+        video: deviceId ? { deviceId: { exact: deviceId } } : true,
+      });
+      const track = cam.getVideoTracks()[0];
+      if (track) {
+        this.localStream.addTrack(track);
+        for (const [, pc] of this.peers) {
+          pc.addTrack(track, this.localStream);
+        }
+      }
+      return null;
+    } catch (err) {
+      return classifyMediaError(err);
+    }
+  }
+
+  async startScreenShare(
+    opts?: ScreenShareOptions
+  ): Promise<{ stream: MediaStream | null; error?: RtcMediaError }> {
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      return {
+        stream: null,
+        error: {
+          kind: 'unsupported',
+          message: 'Screen sharing is not supported in this browser.',
+        },
+      };
+    }
+    try {
+      this.stopScreenShare();
+      const videoConstraint: MediaTrackConstraints =
+        opts?.quality === 'smooth'
+          ? { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } }
+          : { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } };
+
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: videoConstraint,
+        audio: Boolean(opts?.withAudio),
+      });
+      this.screenStream = stream;
+      const tracks = stream.getTracks();
+      const videoTrack = stream.getVideoTracks()[0];
+      if (videoTrack) {
+        videoTrack.onended = () => {
+          this.stopScreenShare();
+          this.emit({ type: 'screen-ended' });
+        };
+      }
+      for (const track of tracks) {
+        for (const [, pc] of this.peers) {
+          pc.addTrack(track, stream);
+        }
+      }
+      return { stream };
+    } catch (err) {
+      return { stream: null, error: classifyMediaError(err) };
+    }
+  }
+
+  stopScreenShare(): void {
+    this.screenStream?.getTracks().forEach((t) => t.stop());
+    this.screenStream = null;
+  }
+
+  async switchAudioInput(deviceId: string): Promise<RtcMediaError | null> {
+    try {
+      const fresh = await navigator.mediaDevices.getUserMedia({
+        audio: { deviceId: { exact: deviceId } },
+      });
+      const newTrack = fresh.getAudioTracks()[0];
+      if (!newTrack) return null;
+      if (this.localStream) {
+        this.localStream.getAudioTracks().forEach((t) => {
+          t.stop();
+          this.localStream?.removeTrack(t);
+        });
+        this.localStream.addTrack(newTrack);
+      } else {
+        this.localStream = fresh;
+      }
+      this.startSpeakingMonitor(this.localStream);
+      return null;
+    } catch (err) {
+      return classifyMediaError(err);
+    }
+  }
+
+  async listDevices(): Promise<MediaDeviceOption[]> {
+    if (!navigator.mediaDevices?.enumerateDevices) return [];
+    const list = await navigator.mediaDevices.enumerateDevices();
+    return list.map((d, idx) => ({
+      deviceId: d.deviceId,
+      label: d.label || `${d.kind.replace('input', ' Input').replace('output', ' Output')} ${idx + 1}`,
+      kind: d.kind,
+    }));
+  }
+
+  getLocalStream(): MediaStream | null {
+    return this.localStream;
+  }
+
+  getScreenStream(): MediaStream | null {
+    return this.screenStream;
+  }
+
+  onEvent(listener: (ev: RTCEvent) => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  private emit(ev: RTCEvent): void {
+    for (const cb of this.listeners) cb(ev);
+  }
+
+  private bindSignaling(): void {
+    this.unsubJoin = realtime.on('voice.join', async ({ participant }) => {
+      if (!this.channelId || !this.userId) return;
+      if (participant.channelId !== this.channelId || participant.userId === this.userId) return;
+      if (this.userId < participant.userId) {
+        await this.initiateOffer(participant.userId);
+      }
+    });
+
+    this.unsubLeave = realtime.on('voice.leave', ({ channelId, userId }) => {
+      if (channelId !== this.channelId) return;
+      const pc = this.peers.get(userId);
+      if (pc) {
+        pc.close();
+        this.peers.delete(userId);
+      }
+      this.emit({ type: 'remote-stream-removed', userId });
+    });
+
+    this.unsubSignal = realtime.on('signal', async (sig) => {
+      if (!this.channelId || !this.userId) return;
+      if (sig.channelId !== this.channelId || sig.toUserId !== this.userId) return;
+      const pc = this.ensurePeer(sig.fromUserId);
+      try {
+        if (sig.kind === 'offer') {
+          const desc = JSON.parse(sig.payload) as RTCSessionDescriptionInit;
+          await pc.setRemoteDescription(desc);
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          realtime.send('signal', {
+            channelId: this.channelId,
+            fromUserId: this.userId,
+            toUserId: sig.fromUserId,
+            kind: 'answer',
+            payload: JSON.stringify(answer),
+          });
+        } else if (sig.kind === 'answer') {
+          const desc = JSON.parse(sig.payload) as RTCSessionDescriptionInit;
+          await pc.setRemoteDescription(desc);
+        } else if (sig.kind === 'ice') {
+          const candidate = JSON.parse(sig.payload) as RTCIceCandidateInit;
+          await pc.addIceCandidate(candidate);
+        }
+      } catch {
+        // Ignore transient ICE negotiation errors
+      }
+    });
+  }
+
+  private ensurePeer(remoteUserId: string): RTCPeerConnection {
+    const existing = this.peers.get(remoteUserId);
+    if (existing) return existing;
+
+    const pc = new RTCPeerConnection({ iceServers: buildIceServers() });
+    this.peers.set(remoteUserId, pc);
+
+    if (this.localStream) {
+      for (const track of this.localStream.getTracks()) {
+        pc.addTrack(track, this.localStream);
+      }
+    }
+
+    pc.onicecandidate = (e) => {
+      if (e.candidate && this.channelId && this.userId) {
+        realtime.send('signal', {
+          channelId: this.channelId,
+          fromUserId: this.userId,
+          toUserId: remoteUserId,
+          kind: 'ice',
+          payload: JSON.stringify(e.candidate.toJSON()),
+        });
+      }
+    };
+
+    pc.ontrack = (e) => {
+      const stream = e.streams[0];
+      if (stream) {
+        this.emit({ type: 'remote-stream', userId: remoteUserId, stream });
+      }
+    };
+
+    return pc;
+  }
+
+  private async initiateOffer(remoteUserId: string): Promise<void> {
+    if (!this.channelId || !this.userId) return;
+    const pc = this.ensurePeer(remoteUserId);
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    realtime.send('signal', {
+      channelId: this.channelId,
+      fromUserId: this.userId,
+      toUserId: remoteUserId,
+      kind: 'offer',
+      payload: JSON.stringify(offer),
+    });
+  }
+
+  private startSpeakingMonitor(stream: MediaStream): void {
+    this.stopSpeakingMonitor();
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx || stream.getAudioTracks().length === 0) return;
+
+    try {
+      const ctx = new AudioCtx();
+      this.audioCtx = ctx;
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+
+      this.speakingTimer = window.setInterval(() => {
+        const audioTrack = stream.getAudioTracks()[0];
+        if (!audioTrack || !audioTrack.enabled) {
+          if (this.lastSpeaking) {
+            this.lastSpeaking = false;
+            this.emit({ type: 'speaking', userId: this.userId || undefined, speaking: false });
+          }
+          return;
+        }
+        analyser.getByteTimeDomainData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) {
+          const val = (data[i] - 128) / 128;
+          sum += val * val;
+        }
+        const rms = Math.sqrt(sum / data.length);
+        const speaking = rms > 0.025;
+        if (speaking !== this.lastSpeaking) {
+          this.lastSpeaking = speaking;
+          this.emit({ type: 'speaking', userId: this.userId || undefined, speaking });
+        }
+      }, 180);
+    } catch {
+      // AudioContext blocked or unavailable
+    }
+  }
+
+  private stopSpeakingMonitor(): void {
+    if (this.speakingTimer !== null) {
+      window.clearInterval(this.speakingTimer);
+      this.speakingTimer = null;
+    }
+    this.audioCtx?.close().catch(() => {});
+    this.audioCtx = null;
+    this.lastSpeaking = false;
+  }
+}
+
+export const rtcAdapter: RTCAdapter = new MeshWebRTCAdapter();

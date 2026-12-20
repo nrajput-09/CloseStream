@@ -1,0 +1,387 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weekend Crew — #general — CloseStream</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="38858a0c1038887e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFB347',
+        'on-primary': '#14101A',
+        'amber': '#FFB347',
+        'coral': '#FF6B6B',
+        'on-coral': '#14101A',
+        'magenta': '#C13AE8',
+        'on-magenta': '#14101A',
+        'surface': '#14101A',
+        'on-surface': '#F5EBDD',
+        'surface-panel': '#1D1724',
+        'on-surface-panel': '#F5EBDD',
+        'surface-raised': '#271F31',
+        'on-surface-raised': '#F5EBDD',
+        'surface-high': '#32283E',
+        'on-surface-high': '#F5EBDD',
+        'on-surface-variant': '#B8A9C9',
+        'muted': '#9A8BAD',
+        'outline': '#2E2538',
+        'outline-strong': '#423650',
+        'success': '#4ADE80',
+        'on-success': '#14101A',
+        'warning': '#FFB347',
+        'on-warning': '#14101A',
+        'error': '#FF5C77',
+        'on-error': '#14101A',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen p-gutter-md flex gap-gutter-md">
+
+    <!-- 1. Far-Left Server Rail -->
+    <nav aria-label="Servers" class="w-16 shrink-0 bg-surface-panel border border-white/[0.07] rounded-xl py-gutter-lg flex flex-col items-center justify-between">
+      <div class="flex flex-col items-center gap-gutter-md">
+        <a href="../home-friends/HomeFriends.html" aria-label="Home and Friends" class="w-11 h-11 rounded-lg bg-surface-raised border border-white/[0.07] hover:border-amber/60 flex items-center justify-center text-on-surface-variant transition-colors">
+          <span class="material-symbols-outlined text-[22px]">home</span>
+        </a>
+        <div class="w-7 h-px bg-white/[0.07]"></div>
+        <!-- Active Server: Weekend Crew (ticket/film-frame morph + glowing pill indicator) -->
+        <a href="../server-chat/WeekendCrewGeneral.html" title="Weekend Crew" class="relative w-11 h-11 rounded-md bg-gradient-to-br from-amber via-coral to-magenta flex items-center justify-center font-headline text-label-lg text-on-primary shadow-lg shadow-coral/25">
+          <span class="absolute -left-2 w-1 h-6 rounded-full bg-gradient-to-b from-amber via-coral to-magenta"></span>
+          WC
+        </a>
+        <a href="../watch-party/WatchParty.html" title="Midnight Cinema" class="w-11 h-11 rounded-lg bg-surface-raised border border-white/[0.07] hover:border-amber/60 flex items-center justify-center font-headline text-label-lg text-on-surface-variant">
+          MC
+        </a>
+        <a href="../voice-lounge/VoiceLounge.html" title="Synth &amp; Lo-Fi" class="w-11 h-11 rounded-lg bg-surface-raised border border-white/[0.07] hover:border-amber/60 flex items-center justify-center font-headline text-label-lg text-on-surface-variant">
+          SL
+        </a>
+        <a href="../modals/AppModals.html" title="Add Server" class="w-11 h-11 rounded-lg bg-surface-raised/60 border border-dashed border-white/[0.15] hover:border-amber flex items-center justify-center text-amber">
+          <span class="material-symbols-outlined text-[22px]">add</span>
+        </a>
+      </div>
+      <a href="../modals/AppModals.html" title="Server Settings" class="w-11 h-11 rounded-lg bg-surface-raised border border-white/[0.07] flex items-center justify-center text-on-surface-variant hover:text-on-surface">
+        <span class="material-symbols-outlined text-[20px]">tune</span>
+      </a>
+    </nav>
+
+    <!-- 2. Channel Sidebar -->
+    <aside class="w-64 shrink-0 bg-surface-panel border border-white/[0.07] rounded-xl flex flex-col justify-between min-h-screen">
+      <div class="flex flex-col">
+        <!-- Server Header -->
+        <header class="px-gutter-lg py-gutter-md border-b border-white/[0.07] flex items-center justify-between">
+          <h2 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">Weekend Crew</h2>
+          <a href="../modals/AppModals.html" aria-label="Invite friends" class="text-on-surface-variant hover:text-amber">
+            <span class="material-symbols-outlined text-[20px]">confirmation_number</span>
+          </a>
+        </header>
+
+        <div class="p-gutter-md flex flex-col gap-gutter-lg">
+          <!-- Text Channels -->
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between px-gutter-sm">
+              <span class="font-label text-label-sm text-muted flex items-center gap-1">
+                <span class="material-symbols-outlined text-[14px]">expand_more</span>
+                TEXT CHANNELS
+              </span>
+              <a href="../modals/AppModals.html" aria-label="Create channel" class="text-muted hover:text-on-surface"><span class="material-symbols-outlined text-[16px]">add</span></a>
+            </div>
+            <a href="#" class="px-gutter-md py-gutter-sm rounded-full bg-gradient-to-r from-amber/20 via-coral/20 to-magenta/20 border border-coral/30 text-on-surface flex items-center gap-gutter-sm">
+              <span class="font-headline text-amber">#</span>
+              <span class="font-label text-label-lg">general</span>
+            </a>
+            <a href="../watch-party/WatchParty.html" class="px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-raised flex items-center justify-between transition-colors">
+              <span class="flex items-center gap-gutter-sm"><span class="font-headline text-muted">#</span><span class="font-body text-body-sm">movie-night</span></span>
+              <span class="w-2 h-2 rounded-full bg-coral"></span>
+            </a>
+            <a href="#" class="px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-raised flex items-center gap-gutter-sm transition-colors">
+              <span class="font-headline text-muted">#</span>
+              <span class="font-body text-body-sm">late-night-talks</span>
+            </a>
+            <a href="#" class="px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-raised flex items-center gap-gutter-sm transition-colors">
+              <span class="font-headline text-muted">#</span>
+              <span class="font-body text-body-sm">memes</span>
+            </a>
+          </div>
+
+          <!-- Voice Channels -->
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between px-gutter-sm">
+              <span class="font-label text-label-sm text-muted flex items-center gap-1">
+                <span class="material-symbols-outlined text-[14px]">expand_more</span>
+                SCREENING ROOMS
+              </span>
+            </div>
+            <a href="../voice-lounge/VoiceLounge.html" class="px-gutter-md py-gutter-sm rounded-full text-on-surface hover:bg-surface-raised flex items-center justify-between transition-colors">
+              <span class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-[18px] text-amber">volume_up</span>
+                <span class="font-label text-label-lg">Voice Lounge</span>
+              </span>
+              <span class="font-mono text-mono-sm text-muted">4</span>
+            </a>
+            <!-- Connected Users listed underneath -->
+            <div class="pl-gutter-xl flex flex-col gap-gutter-xs mt-1">
+              <div class="flex items-center gap-gutter-sm py-0.5">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrC4Zz_5iYiD8DZoY7rnIHFoh9pL3p2spsmXlYF8_AN-uQYnOTaoyza2ZkLIeawG2-g7KEjCOdD_XSk4pvauM9S_sIURGTfMAmmCY22XiEq_48fl0Tis_qP2h7JfHOWKlyjJ49IHzgkZKYM91Zn4JeCkpVZ1TCAK1jeRyWiCoSzEYTSzRTNdd-Dy5TIk3a0NkalmnaMRy5kFIbqNUQ8HhYDAR9OY7VcLqCQdOjfA_e4__a-uKw" alt="Mia" class="w-6 h-6 rounded-full object-cover ring-2 ring-amber" data-stitch-original-src="9e4a5bf2f88c9d58===../../images/avatar_mia.jpg">
+                <span class="font-body text-body-sm text-on-surface">Mia Chen</span>
+              </div>
+              <div class="flex items-center gap-gutter-sm py-0.5">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBEqaUu5jIaGFAmPWWBfX4isRydsVmA-BfOKNIfexWo3vywJ82v0f23rqQQYhX0XeiQqfiXpd06lfa1HkPsAzVgt_I_OsY_HZREjwLL1dzJBuRP9LI15roZzqEP1FF_jvpySOQ9UlwGRu5OpHyLF5ABGEYd8dB3Zopg5ZEpuTI8X97LYuDfCHjAzoRqYKrh2Sc4303Czxo_BJpn3bubJc_zfsgAHMYotaomCD_zqvGI_3nGdbQ1" alt="Kenji" class="w-6 h-6 rounded-full object-cover" data-stitch-original-src="fecaaceb0cfe5ced===../../images/avatar_kenji.jpg">
+                <span class="font-body text-body-sm text-on-surface-variant">Kenji Sato</span>
+              </div>
+              <div class="flex items-center gap-gutter-sm py-0.5">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDKk-x2R0p-pYBhKbKIeR4tFlBliCs2-PSa58kbHJcIog2Fa1tuNTeGWHc_28uPaorsMP8TETErQm5WpJlwPs942RNlig_580IJ_tFQfdomEAiBpImyiwuU2TJMWhAtznUeMYr3HYm1C1kDoCtFHByfuVRpNxLKnAhqBMYF_G0CiYHQ3A5dCq3EfS_atHAot-jDmYdaSYdMEYZCclDTc5irbQXaKVsJ1wy5O8gs9m_K6CXd_7M" alt="Zoe" class="w-6 h-6 rounded-full object-cover" data-stitch-original-src="961bc619cd9f4735===../../images/avatar_zoe.jpg">
+                <span class="font-body text-body-sm text-on-surface-variant">Zoe Rivera</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom-Left User Panel -->
+      <div class="p-gutter-sm m-gutter-sm rounded-xl bg-surface-raised border border-white/[0.07] flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <div class="relative shrink-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCFsFaGT2SVDaSKAbkb88X-eSML0QqAonyHIOEA5_uBcWcv6tq9xBYQoX8j6WYa6iEN9Sjm9vaqkTb_qhAQX0Zdg6JITodioz1ReGOkl3-UhrRKzGqia1UNCK8kdmyp30jHwc4pMd8MhA0ypYRwOPrU2hqp6nmKam9trcq2C1ZHS1Jte3hUeD00dTsodv_yj5im-Bv1Cxge5IXMjIJFdBZEY73X6dEtIfZ_ShyNMMC-fVi-bxjq" alt="Aarav Mehta" class="w-9 h-9 rounded-lg object-cover" data-stitch-original-src="8ed6113f1c33935f===../../images/avatar_aarav.jpg">
+            <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-success ring-2 ring-surface-raised"></span>
+          </div>
+          <div class="min-w-0">
+            <p class="font-label text-label-sm text-on-surface truncate">Aarav Mehta</p>
+            <p class="font-body text-body-sm text-success truncate">Online</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0 text-on-surface-variant">
+          <button type="button" aria-label="Mute microphone" class="w-7 h-7 rounded-full hover:bg-surface-high flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">mic</span></button>
+          <button type="button" aria-label="Deafen headphones" class="w-7 h-7 rounded-full hover:bg-surface-high flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">headphones</span></button>
+          <a href="../modals/AppModals.html" aria-label="User settings" class="w-7 h-7 rounded-full hover:bg-surface-high flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">settings</span></a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 3. Main Chat Stage -->
+    <main class="flex-1 bg-surface-panel border border-white/[0.07] rounded-xl flex flex-col justify-between min-h-screen">
+      <!-- Channel Header -->
+      <header class="px-gutter-xl py-gutter-md border-b border-white/[0.07] flex items-center justify-between">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="font-headline text-headline-md text-amber">#</span>
+          <h1 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">general</h1>
+          <span class="text-muted">·</span>
+          <span class="font-body text-body-sm text-on-surface-variant">Friday night check-ins &amp; snack prep</span>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <a href="../watch-party/WatchParty.html" class="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded-full bg-coral/15 border border-coral/30 text-coral font-label text-label-sm">
+            <span class="w-2 h-2 rounded-full bg-coral"></span>
+            Watch Party Live
+          </a>
+          <button type="button" aria-label="Toggle member list" class="w-9 h-9 rounded-full bg-surface-raised border border-white/[0.07] flex items-center justify-center text-on-surface">
+            <span class="material-symbols-outlined text-[18px]">group</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Bubble-less Message Feed -->
+      <div class="flex-1 px-gutter-xl py-gutter-lg flex flex-col gap-gutter-lg overflow-y-auto">
+        <!-- Date Divider -->
+        <div class="flex items-center gap-gutter-md">
+          <div class="flex-1 h-px bg-white/[0.07]"></div>
+          <span class="font-label text-label-sm text-muted">Today, Dec 19</span>
+          <div class="flex-1 h-px bg-white/[0.07]"></div>
+        </div>
+
+        <!-- Message Group 1: Mia with thin timeline connector -->
+        <div class="flex items-start gap-gutter-md">
+          <div class="flex flex-col items-center shrink-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrC4Zz_5iYiD8DZoY7rnIHFoh9pL3p2spsmXlYF8_AN-uQYnOTaoyza2ZkLIeawG2-g7KEjCOdD_XSk4pvauM9S_sIURGTfMAmmCY22XiEq_48fl0Tis_qP2h7JfHOWKlyjJ49IHzgkZKYM91Zn4JeCkpVZ1TCAK1jeRyWiCoSzEYTSzRTNdd-Dy5TIk3a0NkalmnaMRy5kFIbqNUQ8HhYDAR9OY7VcLqCQdOjfA_e4__a-uKw" alt="Mia Chen" class="w-11 h-11 rounded-lg object-cover" data-stitch-original-src="9e4a5bf2f88c9d58===../../images/avatar_mia.jpg">
+            <div class="w-0.5 h-10 bg-white/[0.07] mt-2 rounded-full"></div>
+          </div>
+          <div class="flex-1 flex flex-col gap-gutter-sm">
+            <div class="flex items-baseline gap-gutter-sm">
+              <span class="font-headline text-title-md text-amber">Mia Chen</span>
+              <span class="font-mono text-mono-sm text-muted tabular-nums">10:38 PM</span>
+            </div>
+            <p class="font-body text-body-md text-on-surface">Lights are dimmed and the projector is warmed up. Who is bringing snacks?</p>
+            <p class="font-body text-body-md text-on-surface">I queued up Neon Rain in #movie-night whenever everyone is ready.</p>
+          </div>
+        </div>
+
+        <!-- Message 2: Aarav with Image Attachment & Reactions -->
+        <div class="flex items-start gap-gutter-md">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCFsFaGT2SVDaSKAbkb88X-eSML0QqAonyHIOEA5_uBcWcv6tq9xBYQoX8j6WYa6iEN9Sjm9vaqkTb_qhAQX0Zdg6JITodioz1ReGOkl3-UhrRKzGqia1UNCK8kdmyp30jHwc4pMd8MhA0ypYRwOPrU2hqp6nmKam9trcq2C1ZHS1Jte3hUeD00dTsodv_yj5im-Bv1Cxge5IXMjIJFdBZEY73X6dEtIfZ_ShyNMMC-fVi-bxjq" alt="Aarav Mehta" class="w-11 h-11 rounded-lg object-cover shrink-0" data-stitch-original-src="8ed6113f1c33935f===../../images/avatar_aarav.jpg">
+          <div class="flex-1 flex flex-col gap-gutter-sm">
+            <div class="flex items-baseline gap-gutter-sm">
+              <span class="font-headline text-title-md text-coral">Aarav Mehta</span>
+              <span class="font-mono text-mono-sm text-muted tabular-nums">10:41 PM</span>
+            </div>
+            <p class="font-body text-body-md text-on-surface">Stovetop buttered popcorn with smoked paprika just finished!</p>
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDNve_z6bnaK8wG14joNUUSdvXgQZ8lUQ8h4cjYOMW7Wih5BCdzkcyuRRxIxL__-9CeOYF0Cuvn-V3GRM4UoK-m4GFk89lDg9km0GBfGqG-yPj2fiQ5ebiWamAL57vNguJ65q8OOcB7vhoRUudz5Tsomgq3Vcyf48RNDEUzz92-AAKa5fq-LJQljobRKcfdi8c6omtvTy07TlkgR2IB2na9BAXt9aWykNFlmK_fgJnm-Ho5K0gg6Jf9Ix98pLk" alt="Bowl of buttered popcorn in warm cinema lighting" class="w-80 h-44 rounded-xl object-cover border border-white/[0.07]" data-stitch-original-src="df3d07d2bc9c357b===../../images/chat_photo_popcorn.jpg">
+            <!-- Warm Emoji Reaction Chips -->
+            <div class="flex items-center gap-gutter-xs mt-1">
+              <button type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-raised border border-amber/40 text-on-surface font-label text-label-sm">
+                <span>🍿</span>
+                <span class="tabular-nums text-amber">4</span>
+              </button>
+              <button type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-raised border border-white/[0.07] text-on-surface-variant font-label text-label-sm">
+                <span>🔥</span>
+                <span class="tabular-nums">2</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Message 3: Kenji with Reply Preview -->
+        <div class="flex items-start gap-gutter-md">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBEqaUu5jIaGFAmPWWBfX4isRydsVmA-BfOKNIfexWo3vywJ82v0f23rqQQYhX0XeiQqfiXpd06lfa1HkPsAzVgt_I_OsY_HZREjwLL1dzJBuRP9LI15roZzqEP1FF_jvpySOQ9UlwGRu5OpHyLF5ABGEYd8dB3Zopg5ZEpuTI8X97LYuDfCHjAzoRqYKrh2Sc4303Czxo_BJpn3bubJc_zfsgAHMYotaomCD_zqvGI_3nGdbQ1" alt="Kenji Sato" class="w-11 h-11 rounded-lg object-cover shrink-0" data-stitch-original-src="fecaaceb0cfe5ced===../../images/avatar_kenji.jpg">
+          <div class="flex-1 flex flex-col gap-gutter-xs">
+            <!-- Reply Preview -->
+            <div class="flex items-center gap-gutter-sm pl-gutter-sm border-l-2 border-amber text-body-sm text-on-surface-variant">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrC4Zz_5iYiD8DZoY7rnIHFoh9pL3p2spsmXlYF8_AN-uQYnOTaoyza2ZkLIeawG2-g7KEjCOdD_XSk4pvauM9S_sIURGTfMAmmCY22XiEq_48fl0Tis_qP2h7JfHOWKlyjJ49IHzgkZKYM91Zn4JeCkpVZ1TCAK1jeRyWiCoSzEYTSzRTNdd-Dy5TIk3a0NkalmnaMRy5kFIbqNUQ8HhYDAR9OY7VcLqCQdOjfA_e4__a-uKw" alt="Mia" class="w-4 h-4 rounded-full object-cover" data-stitch-original-src="9e4a5bf2f88c9d58===../../images/avatar_mia.jpg">
+              <span class="font-label text-amber">Mia Chen</span>
+              <span class="truncate">I queued up Neon Rain in #movie-night whenever everyone is ready.</span>
+            </div>
+            <div class="flex items-baseline gap-gutter-sm">
+              <span class="font-headline text-title-md text-on-surface">Kenji Sato</span>
+              <span class="font-mono text-mono-sm text-muted tabular-nums">10:44 PM</span>
+            </div>
+            <p class="font-body text-body-md text-on-surface">Joining Voice Lounge right now—don’t hit play without me!</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Typing Indicator & Composer -->
+      <footer class="px-gutter-xl pb-gutter-lg flex flex-col gap-gutter-xs">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm text-body-sm text-on-surface-variant">
+          <span class="flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-coral"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-magenta"></span>
+          </span>
+          <span><strong class="font-label text-on-surface">Zoe Rivera</strong> is typing...</span>
+        </div>
+
+        <div class="rounded-full bg-surface-raised border border-white/[0.07] px-gutter-lg py-gutter-sm flex items-center gap-gutter-md focus-within:border-amber">
+          <button type="button" aria-label="Attach file" class="text-on-surface-variant hover:text-amber transition-colors">
+            <span class="material-symbols-outlined text-[20px]">add_circle</span>
+          </button>
+          <input type="text" placeholder="Message #general..." class="flex-1 bg-transparent border-none text-body-md text-on-surface placeholder:text-muted focus:ring-0 focus:outline-none p-0">
+          <button type="button" aria-label="Add emoji" class="text-on-surface-variant hover:text-amber transition-colors">
+            <span class="material-symbols-outlined text-[20px]">mood</span>
+          </button>
+          <button type="button" aria-label="Send message" class="w-8 h-8 rounded-full bg-gradient-to-r from-amber via-coral to-magenta text-on-primary flex items-center justify-center hover:brightness-110">
+            <span class="material-symbols-outlined text-[18px]">send</span>
+          </button>
+        </div>
+      </footer>
+    </main>
+
+    <!-- 4. Collapsible Right Member List -->
+    <aside class="w-60 shrink-0 bg-surface-panel border border-white/[0.07] rounded-xl p-gutter-lg flex flex-col gap-gutter-lg">
+      <div class="flex flex-col gap-gutter-sm">
+        <span class="font-label text-label-sm text-amber">HOSTS — 1</span>
+        <div class="flex items-center gap-gutter-sm">
+          <div class="relative">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrC4Zz_5iYiD8DZoY7rnIHFoh9pL3p2spsmXlYF8_AN-uQYnOTaoyza2ZkLIeawG2-g7KEjCOdD_XSk4pvauM9S_sIURGTfMAmmCY22XiEq_48fl0Tis_qP2h7JfHOWKlyjJ49IHzgkZKYM91Zn4JeCkpVZ1TCAK1jeRyWiCoSzEYTSzRTNdd-Dy5TIk3a0NkalmnaMRy5kFIbqNUQ8HhYDAR9OY7VcLqCQdOjfA_e4__a-uKw" alt="Mia Chen" class="w-9 h-9 rounded-lg object-cover" data-stitch-original-src="9e4a5bf2f88c9d58===../../images/avatar_mia.jpg">
+            <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-success ring-2 ring-surface-panel"></span>
+          </div>
+          <div class="min-w-0">
+            <p class="font-label text-label-sm text-amber truncate">Mia Chen</p>
+            <p class="font-body text-body-sm text-on-surface-variant truncate">Projecting Neon Rain</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-gutter-sm">
+        <span class="font-label text-label-sm text-muted">ONLINE — 3</span>
+        <div class="flex items-center gap-gutter-sm">
+          <div class="relative">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCFsFaGT2SVDaSKAbkb88X-eSML0QqAonyHIOEA5_uBcWcv6tq9xBYQoX8j6WYa6iEN9Sjm9vaqkTb_qhAQX0Zdg6JITodioz1ReGOkl3-UhrRKzGqia1UNCK8kdmyp30jHwc4pMd8MhA0ypYRwOPrU2hqp6nmKam9trcq2C1ZHS1Jte3hUeD00dTsodv_yj5im-Bv1Cxge5IXMjIJFdBZEY73X6dEtIfZ_ShyNMMC-fVi-bxjq" alt="Aarav Mehta" class="w-9 h-9 rounded-lg object-cover" data-stitch-original-src="8ed6113f1c33935f===../../images/avatar_aarav.jpg">
+            <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-success ring-2 ring-surface-panel"></span>
+          </div>
+          <p class="font-label text-label-sm text-on-surface truncate">Aarav Mehta</p>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <div class="relative">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBEqaUu5jIaGFAmPWWBfX4isRydsVmA-BfOKNIfexWo3vywJ82v0f23rqQQYhX0XeiQqfiXpd06lfa1HkPsAzVgt_I_OsY_HZREjwLL1dzJBuRP9LI15roZzqEP1FF_jvpySOQ9UlwGRu5OpHyLF5ABGEYd8dB3Zopg5ZEpuTI8X97LYuDfCHjAzoRqYKrh2Sc4303Czxo_BJpn3bubJc_zfsgAHMYotaomCD_zqvGI_3nGdbQ1" alt="Kenji Sato" class="w-9 h-9 rounded-lg object-cover" data-stitch-original-src="fecaaceb0cfe5ced===../../images/avatar_kenji.jpg">
+            <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-success ring-2 ring-surface-panel"></span>
+          </div>
+          <p class="font-label text-label-sm text-on-surface truncate">Kenji Sato</p>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <div class="relative">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDKk-x2R0p-pYBhKbKIeR4tFlBliCs2-PSa58kbHJcIog2Fa1tuNTeGWHc_28uPaorsMP8TETErQm5WpJlwPs942RNlig_580IJ_tFQfdomEAiBpImyiwuU2TJMWhAtznUeMYr3HYm1C1kDoCtFHByfuVRpNxLKnAhqBMYF_G0CiYHQ3A5dCq3EfS_atHAot-jDmYdaSYdMEYZCclDTc5irbQXaKVsJ1wy5O8gs9m_K6CXd_7M" alt="Zoe Rivera" class="w-9 h-9 rounded-lg object-cover" data-stitch-original-src="961bc619cd9f4735===../../images/avatar_zoe.jpg">
+            <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-amber ring-2 ring-surface-panel"></span>
+          </div>
+          <p class="font-label text-label-sm text-on-surface-variant truncate">Zoe Rivera</p>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+
+</body></html>

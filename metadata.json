@@ -1,0 +1,6 @@
+{
+  "name": "CloseStream",
+  "description": "Your private cinema lounge for close friends with text channels, crystal-clear voice rooms, and synced watch parties.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

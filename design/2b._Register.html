@@ -1,0 +1,202 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create account — CloseStream</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="38858a0c1038887e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFB347',
+        'on-primary': '#14101A',
+        'amber': '#FFB347',
+        'coral': '#FF6B6B',
+        'on-coral': '#14101A',
+        'magenta': '#C13AE8',
+        'on-magenta': '#14101A',
+        'surface': '#14101A',
+        'on-surface': '#F5EBDD',
+        'surface-panel': '#1D1724',
+        'on-surface-panel': '#F5EBDD',
+        'surface-raised': '#271F31',
+        'on-surface-raised': '#F5EBDD',
+        'surface-high': '#32283E',
+        'on-surface-high': '#F5EBDD',
+        'on-surface-variant': '#B8A9C9',
+        'muted': '#9A8BAD',
+        'outline': '#2E2538',
+        'outline-strong': '#423650',
+        'success': '#4ADE80',
+        'on-success': '#14101A',
+        'warning': '#FFB347',
+        'on-warning': '#14101A',
+        'error': '#FF5C77',
+        'on-error': '#14101A',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen grid grid-cols-1 lg:grid-cols-2 p-gutter-md gap-gutter-md">
+
+    <!-- Left: Register Form -->
+    <main class="bg-surface-panel border border-white/[0.07] rounded-xl p-gutter-xl md:p-section flex flex-col justify-between">
+      <a href="../landing/LandingPage.html" class="inline-flex items-center gap-gutter-md w-fit">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber via-coral to-magenta flex items-center justify-center">
+          <svg class="w-5 h-5 text-on-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="4"></rect>
+            <polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none"></polygon>
+          </svg>
+        </div>
+        <span class="font-headline text-headline-md text-on-surface">CloseStream</span>
+      </a>
+
+      <div class="w-full max-w-md mx-auto flex flex-col gap-gutter-lg my-auto py-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Claim your seat</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Create your private account to join crews and host watch parties.</p>
+        </div>
+
+        <form class="flex flex-col gap-gutter-md" action="../home-friends/HomeFriends.html">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant">Display name</span>
+            <input type="text" value="Aarav Mehta" placeholder="How friends see you" class="w-full rounded-md bg-surface-raised border border-white/[0.07] px-gutter-lg py-gutter-md text-body-md text-on-surface placeholder:text-muted focus:border-amber focus:ring-1 focus:ring-amber focus:outline-none">
+          </label>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant">Email address</span>
+            <input type="email" value="aarav@closestream.app" placeholder="you@closestream.app" class="w-full rounded-md bg-surface-raised border border-white/[0.07] px-gutter-lg py-gutter-md text-body-md text-on-surface placeholder:text-muted focus:border-amber focus:ring-1 focus:ring-amber focus:outline-none">
+          </label>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant">Password</span>
+            <input type="password" value="CinemaLounge!26" placeholder="Create a strong password" class="w-full rounded-md bg-surface-raised border border-white/[0.07] px-gutter-lg py-gutter-md text-body-md text-on-surface placeholder:text-muted focus:border-amber focus:ring-1 focus:ring-amber focus:outline-none">
+            <!-- Password Strength Indicator -->
+            <div class="flex flex-col gap-gutter-xs mt-1">
+              <div class="grid grid-cols-4 gap-1.5">
+                <div class="h-1.5 rounded-full bg-amber"></div>
+                <div class="h-1.5 rounded-full bg-coral"></div>
+                <div class="h-1.5 rounded-full bg-magenta"></div>
+                <div class="h-1.5 rounded-full bg-success"></div>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-sm text-success">Strong password</span>
+                <span class="font-body text-body-sm text-muted">12+ chars · symbol included</span>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full mt-gutter-xs inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-full bg-gradient-to-r from-amber via-coral to-magenta text-on-primary shadow-lg shadow-coral/25 hover:brightness-110 transition-transform duration-state-change">
+            <span class="font-label text-label-lg">Create account</span>
+          </button>
+        </form>
+
+        <p class="font-body text-body-sm text-on-surface-variant text-center">
+          Already have a pass? <a href="../auth-login/Login.html" class="text-amber font-label hover:underline">Log in</a>
+        </p>
+      </div>
+
+      <span class="font-body text-body-sm text-muted">No tracking · No public profiles</span>
+    </main>
+
+    <!-- Right: Atmospheric Cinema Lounge Panel -->
+    <aside class="hidden lg:flex bg-surface-raised border border-white/[0.07] rounded-xl p-gutter-xl flex-col justify-between relative overflow-hidden">
+      <div class="absolute inset-0 bg-gradient-to-tr from-magenta/15 via-coral/10 to-amber/10 pointer-events-none"></div>
+
+      <div class="relative flex items-center justify-between">
+        <span class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-xs rounded-full bg-surface-panel/80 backdrop-blur-md border border-white/[0.07] font-label text-label-sm text-on-surface">
+          <span class="material-symbols-outlined text-[16px] text-amber">confirmation_number</span>
+          Ticket Invite Ready
+        </span>
+      </div>
+
+      <div class="relative my-auto flex flex-col gap-gutter-lg">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrBGIjCj5baa27lWQVmJrsL4M6sSGWzQH0znEGocZ1IqNEKfYKGgB4UgHMoBsM2R1y3pq35b9r5h_shEF9JnaGHdWfHTZr7VVZZuCrcgzRuic4lngIqeVrM7WBcLkHeHzII6oN4euCVWAG7ClMyHuPMt-RP4OlrPK7zOO0oZDa8bFCJOkSYnXUWwh8eDcT_Hj-cduF9b6nQoJqHjPLE7Z9Ftw2JX-e6AIPNImMHBJWB-wpX-7JCwdZs5r5iEx83VuHgx" alt="Late-night screening preview" class="w-full h-72 rounded-xl object-cover border border-white/[0.07] shadow-2xl shadow-black/50" data-stitch-original-src="b0975fd2a8bd0b37===../../images/cinema_still_watchparty.jpg">
+        <div class="bg-surface-panel/85 backdrop-blur-md border border-white/[0.07] rounded-xl p-gutter-lg flex items-center justify-between">
+          <div class="flex items-center gap-gutter-md">
+            <div class="flex -space-x-2">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrC4Zz_5iYiD8DZoY7rnIHFoh9pL3p2spsmXlYF8_AN-uQYnOTaoyza2ZkLIeawG2-g7KEjCOdD_XSk4pvauM9S_sIURGTfMAmmCY22XiEq_48fl0Tis_qP2h7JfHOWKlyjJ49IHzgkZKYM91Zn4JeCkpVZ1TCAK1jeRyWiCoSzEYTSzRTNdd-Dy5TIk3a0NkalmnaMRy5kFIbqNUQ8HhYDAR9OY7VcLqCQdOjfA_e4__a-uKw" alt="Mia" class="w-9 h-9 rounded-full object-cover ring-2 ring-surface-panel" data-stitch-original-src="9e4a5bf2f88c9d58===../../images/avatar_mia.jpg">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBEqaUu5jIaGFAmPWWBfX4isRydsVmA-BfOKNIfexWo3vywJ82v0f23rqQQYhX0XeiQqfiXpd06lfa1HkPsAzVgt_I_OsY_HZREjwLL1dzJBuRP9LI15roZzqEP1FF_jvpySOQ9UlwGRu5OpHyLF5ABGEYd8dB3Zopg5ZEpuTI8X97LYuDfCHjAzoRqYKrh2Sc4303Czxo_BJpn3bubJc_zfsgAHMYotaomCD_zqvGI_3nGdbQ1" alt="Kenji" class="w-9 h-9 rounded-full object-cover ring-2 ring-surface-panel" data-stitch-original-src="fecaaceb0cfe5ced===../../images/avatar_kenji.jpg">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDKk-x2R0p-pYBhKbKIeR4tFlBliCs2-PSa58kbHJcIog2Fa1tuNTeGWHc_28uPaorsMP8TETErQm5WpJlwPs942RNlig_580IJ_tFQfdomEAiBpImyiwuU2TJMWhAtznUeMYr3HYm1C1kDoCtFHByfuVRpNxLKnAhqBMYF_G0CiYHQ3A5dCq3EfS_atHAot-jDmYdaSYdMEYZCclDTc5irbQXaKVsJ1wy5O8gs9m_K6CXd_7M" alt="Zoe" class="w-9 h-9 rounded-full object-cover ring-2 ring-surface-panel" data-stitch-original-src="961bc619cd9f4735===../../images/avatar_zoe.jpg">
+            </div>
+            <div>
+              <p class="font-headline text-title-md text-on-surface">Weekend Crew is live</p>
+              <p class="font-body text-body-sm text-on-surface-variant">Mia, Kenji &amp; Zoe are waiting in #movie-night</p>
+            </div>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-coral text-on-coral font-label text-label-sm">LIVE</span>
+        </div>
+      </div>
+
+      <span class="relative font-body text-body-sm text-on-surface-variant">Your private screening room awaits.</span>
+    </aside>
+
+  </div>
+
+
+</body></html>

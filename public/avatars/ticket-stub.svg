@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#271F31" />
+      <stop offset="100%" stop-color="#14101A" />
+    </linearGradient>
+    <linearGradient id="ticket" x1="22" y1="40" x2="106" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFB347" />
+      <stop offset="55%" stop-color="#FF6B6B" />
+      <stop offset="100%" stop-color="#C13AE8" />
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)" />
+  <g transform="rotate(-10 64 64)">
+    <path d="M22 42H106V56C101 56 97 59.6 97 64C97 68.4 101 72 106 72V86H22V72C27 72 31 68.4 31 64C31 59.6 27 56 22 56V42Z" fill="url(#ticket)" />
+    <line x1="78" y1="44" x2="78" y2="84" stroke="#14101A" stroke-width="3" stroke-dasharray="5 5" />
+    <path d="M51 54L54 61H61L55.5 65.5L57.5 72.5L51 68L44.5 72.5L46.5 65.5L41 61H48L51 54Z" fill="#14101A" />
+  </g>
+</svg>

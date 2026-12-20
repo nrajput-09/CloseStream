@@ -1,0 +1,201 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UI States — CloseStream</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="38858a0c1038887e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFB347',
+        'on-primary': '#14101A',
+        'amber': '#FFB347',
+        'coral': '#FF6B6B',
+        'on-coral': '#14101A',
+        'magenta': '#C13AE8',
+        'on-magenta': '#14101A',
+        'surface': '#14101A',
+        'on-surface': '#F5EBDD',
+        'surface-panel': '#1D1724',
+        'on-surface-panel': '#F5EBDD',
+        'surface-raised': '#271F31',
+        'on-surface-raised': '#F5EBDD',
+        'surface-high': '#32283E',
+        'on-surface-high': '#F5EBDD',
+        'on-surface-variant': '#B8A9C9',
+        'muted': '#9A8BAD',
+        'outline': '#2E2538',
+        'outline-strong': '#423650',
+        'success': '#4ADE80',
+        'on-success': '#14101A',
+        'warning': '#FFB347',
+        'on-warning': '#14101A',
+        'error': '#FF5C77',
+        'on-error': '#14101A',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased p-gutter-xl">
+  <div class="min-h-screen max-w-6xl mx-auto flex flex-col gap-gutter-xl">
+
+    <header class="flex items-center justify-between">
+      <div>
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Empty, Loading &amp; Context States</h1>
+        <p class="font-body text-body-md text-on-surface-variant">Cinema-themed empty states, film-reel loading spinner, skeleton rows, toast notification, and server context menu.</p>
+      </div>
+      <a href="../server-chat/WeekendCrewGeneral.html" class="px-gutter-lg py-gutter-sm rounded-full bg-surface-raised border border-white/[0.07] font-label text-label-sm text-on-surface">Back to Lounge</a>
+    </header>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-xl items-stretch">
+
+      <!-- 1. Empty State: No Messages -->
+      <section class="bg-surface-panel border border-white/[0.07] rounded-xl p-gutter-xl flex flex-col items-center text-center justify-center gap-gutter-md">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrB6OYqzuQxvOn46FS0FXkCIF-wjx1c6Ca4blnQ2gVQ1QtkLXmkJCECuFJcioNK7RzrIeiFZ9pG5f0WFWdRD-dnvWzihIoFQVjzHY8kI7VehOTI6ZRzY26TAGF8baKHSKy-25rhHPWCtIAGDjwvdK09pP5HG_Y45Q90UYRaUbICO6a0jzl-qtBNGVWqbv8zZQUf0GsmQLjQZWbXNtvmkVMYp5GJtiCJZMsGJkuJmBxAWpxpX7T10BTvjMdjZSLY" alt="Empty cinema seat" class="w-56 h-40 rounded-xl object-cover border border-white/[0.07]" data-stitch-original-src="25e4228944647b13===../../images/empty_state_cinema.jpg">
+        <h2 class="font-headline text-headline-md text-on-surface">The theater is quiet</h2>
+        <p class="font-body text-body-md text-on-surface-variant max-w-xs">No messages in #late-night-talks yet. Break the silence or start a watch party.</p>
+        <button type="button" class="px-gutter-xl py-gutter-sm rounded-full bg-gradient-to-r from-amber via-coral to-magenta text-on-primary font-label text-label-sm">Say hello</button>
+      </section>
+
+      <!-- 2. Loading Skeletons & Film-Reel Spinner -->
+      <section class="bg-surface-panel border border-white/[0.07] rounded-xl p-gutter-xl flex flex-col gap-gutter-lg">
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline text-title-md text-on-surface">Loading Screening Room</h2>
+          <!-- Film-Reel Spinner -->
+          <div class="flex items-center gap-gutter-sm text-amber">
+            <svg class="w-6 h-6 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9"></circle>
+              <circle cx="12" cy="7" r="1.5" fill="currentColor"></circle>
+              <circle cx="12" cy="17" r="1.5" fill="currentColor"></circle>
+              <circle cx="7" cy="12" r="1.5" fill="currentColor"></circle>
+              <circle cx="17" cy="12" r="1.5" fill="currentColor"></circle>
+            </svg>
+            <span class="font-label text-label-sm">Syncing...</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-gutter-md">
+          <div class="flex items-start gap-gutter-md">
+            <div class="w-11 h-11 rounded-lg bg-surface-raised animate-pulse shrink-0"></div>
+            <div class="flex-1 flex flex-col gap-gutter-xs">
+              <div class="w-32 h-4 rounded-full bg-surface-raised animate-pulse"></div>
+              <div class="w-full h-3.5 rounded-full bg-surface-raised animate-pulse"></div>
+              <div class="w-2/3 h-3.5 rounded-full bg-surface-raised animate-pulse"></div>
+            </div>
+          </div>
+          <div class="flex items-start gap-gutter-md">
+            <div class="w-11 h-11 rounded-lg bg-surface-raised animate-pulse shrink-0"></div>
+            <div class="flex-1 flex flex-col gap-gutter-xs">
+              <div class="w-28 h-4 rounded-full bg-surface-raised animate-pulse"></div>
+              <div class="w-5/6 h-3.5 rounded-full bg-surface-raised animate-pulse"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Toast Notification -->
+      <section class="bg-surface-panel border border-white/[0.07] rounded-xl p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+        <h2 class="font-headline text-title-md text-on-surface">Toast Notification</h2>
+        <div class="bg-surface-raised/90 backdrop-blur-md border border-amber/30 rounded-full px-gutter-lg py-gutter-md shadow-xl shadow-black/50 flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[20px] text-success">check_circle</span>
+            <span class="font-label text-label-lg text-on-surface">Ticket invite copied to clipboard</span>
+          </div>
+          <button type="button" class="font-label text-label-sm text-amber">Dismiss</button>
+        </div>
+      </section>
+
+      <!-- 4. Server Context Menu -->
+      <section class="bg-surface-panel border border-white/[0.07] rounded-xl p-gutter-xl flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-title-md text-on-surface">Server Context Menu</h2>
+        <div class="w-60 bg-surface-raised/95 backdrop-blur-md border border-white/[0.1] rounded-xl p-gutter-xs shadow-2xl shadow-black/60 flex flex-col gap-0.5">
+          <button type="button" class="px-gutter-md py-gutter-sm rounded-lg hover:bg-surface-high flex items-center justify-between text-amber font-label text-label-sm">
+            <span>Invite Friends</span>
+            <span class="material-symbols-outlined text-[16px]">confirmation_number</span>
+          </button>
+          <button type="button" class="px-gutter-md py-gutter-sm rounded-lg hover:bg-surface-high flex items-center justify-between text-on-surface font-body text-body-sm">
+            <span>Create Channel</span>
+            <span class="material-symbols-outlined text-[16px]">add</span>
+          </button>
+          <button type="button" class="px-gutter-md py-gutter-sm rounded-lg hover:bg-surface-high flex items-center justify-between text-on-surface font-body text-body-sm">
+            <span>Notification Settings</span>
+            <span class="material-symbols-outlined text-[16px]">notifications</span>
+          </button>
+          <div class="h-px bg-white/[0.07] my-1"></div>
+          <button type="button" class="px-gutter-md py-gutter-sm rounded-lg hover:bg-coral/15 flex items-center justify-between text-coral font-label text-label-sm">
+            <span>Leave Weekend Crew</span>
+            <span class="material-symbols-outlined text-[16px]">logout</span>
+          </button>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+
+</body></html>

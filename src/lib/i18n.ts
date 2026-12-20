@@ -1,0 +1,71 @@
+export type AppLanguage = 'en' | 'hi';
+
+const EN = {
+  'nav.friends': 'Friends',
+  'nav.discover': 'Discover Crews',
+  'nav.events': 'Movie Night Events',
+  'nav.saved': 'Saved Messages',
+  'nav.leaderboard': 'Crew Leaderboard',
+  'nav.settings': 'Lounge Settings',
+  'chat.placeholder': 'Message',
+  'chat.send': 'Send',
+  'chat.catchMeUp': 'Catch Me Up (AI)',
+  'chat.translate': 'Translate',
+  'chat.showOriginal': 'Show original',
+  'chat.thread': 'Thread',
+  'chat.forward': 'Forward',
+  'chat.bookmark': 'Bookmark',
+  'chat.remind': 'Remind me',
+  'chat.report': 'Report',
+  'watch.start': 'Start Watch Party',
+  'watch.listen': 'Listen Together',
+  'watch.queue': 'Up Next Queue',
+  'watch.events': 'Schedule Night',
+  'voice.stageRaiseHand': 'Raise Hand',
+  'voice.stageLowerHand': 'Lower Hand',
+  'voice.record': 'Record View',
+  'voice.recordingStop': 'Stop Recording',
+  'voice.pttHint': 'Hold Push-to-Talk key to speak',
+  'settings.theme': 'Theme & Accent',
+  'settings.language': 'Language',
+  'settings.tour': 'Restart Onboarding Tour',
+  'pwa.install': 'Install App',
+} as const;
+
+export type TranslationKey = keyof typeof EN;
+
+const HI: Record<TranslationKey, string> = {
+  'nav.friends': 'दोस्त',
+  'nav.discover': 'क्रू खोजें',
+  'nav.events': 'मूवी नाइट इवेंट्स',
+  'nav.saved': 'सहेजे गए संदेश',
+  'nav.leaderboard': 'क्रू लीडरबोर्ड',
+  'nav.settings': 'लाउंज सेटिंग्स',
+  'chat.placeholder': 'संदेश लिखें',
+  'chat.send': 'भेजें',
+  'chat.catchMeUp': 'सारांश दिखाएं (AI)',
+  'chat.translate': 'अनुवाद करें',
+  'chat.showOriginal': 'मूल दिखाएं',
+  'chat.thread': 'थ्रेड',
+  'chat.forward': 'आगे भेजें',
+  'chat.bookmark': 'बुकमार्क',
+  'chat.remind': 'याद दिलाएं',
+  'chat.report': 'रिपोर्ट करें',
+  'watch.start': 'वॉच पार्टी शुरू करें',
+  'watch.listen': 'साथ सुनें',
+  'watch.queue': 'अगली कतार',
+  'watch.events': 'नाइट शेड्यूल करें',
+  'voice.stageRaiseHand': 'हाथ उठाएं',
+  'voice.stageLowerHand': 'हाथ नीचे करें',
+  'voice.record': 'रिकॉर्ड करें',
+  'voice.recordingStop': 'रिकॉर्डिंग रोकें',
+  'voice.pttHint': 'बोलने के लिए पुश-टू-टॉक कुंजी दबाए रखें',
+  'settings.theme': 'थीम और रंग',
+  'settings.language': 'भाषा',
+  'settings.tour': 'परिचय टूर दोबारा शुरू करें',
+  'pwa.install': 'ऐप इंस्टॉल करें',
+};
+
+export function t(lang: AppLanguage, key: TranslationKey): string {
+  return lang === 'hi' ? HI[key] || EN[key] : EN[key];
+}
