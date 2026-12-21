@@ -89,19 +89,20 @@ async def accept_onboarding(
     from app.core.permissions import has_permission
 
     pickable = set((server.welcome_config or {}).get("pickableRoleIds", []))  # type: ignore[arg-type]
-    if pickable and body.role_ids:
-        valid_ids = [rid for rid in body.role_ids if rid in pickable]
-        for rid in valid_ids:
+    if body.role_ids:
+        for rid in body.role_ids:
+            if rid not in pickable:
+                raise ForbiddenError("Cannot self-assign unapproved roles during onboarding")
             role = await db.get(Role, rid)
             if not role or role.server_id != server.id or role.is_owner:
-                continue
+                raise ForbiddenError("Cannot self-assign invalid or owner roles during onboarding")
             if (
                 has_permission(role.permissions, Permission.ADMINISTRATOR)
                 or has_permission(role.permissions, Permission.MANAGE_SERVER)
                 or has_permission(role.permissions, Permission.MANAGE_ROLES)
                 or has_permission(role.permissions, Permission.MODERATE_MEMBERS)
             ):
-                continue
+                raise ForbiddenError("Cannot self-assign privileged roles during onboarding")
             existing = await db.get(MemberRole, (server.id, auth.user.id, rid))
             if not existing:
                 db.add(MemberRole(server_id=server.id, user_id=auth.user.id, role_id=rid))

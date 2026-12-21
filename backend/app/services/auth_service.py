@@ -289,7 +289,7 @@ async def setup_2fa(
 ) -> TwoFactorSetupResponse:
     existing = await db.get(TotpSecret, user.id)
     if existing and existing.enabled:
-        raise BadRequestError("Two-factor authentication is already enabled. Disable it first with re-authentication.")
+        raise ConflictError("Two-factor authentication is already enabled. Disable it first with re-authentication.")
 
     secret = pyotp.random_base32()
     enc = encrypt_secret(secret, settings)

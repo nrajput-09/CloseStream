@@ -183,6 +183,7 @@ async def create_message_record(
             closed=False,
         )
         db.add(poll)
+        await db.flush()
         for idx, opt in enumerate(body.poll.options):
             db.add(
                 PollOption(

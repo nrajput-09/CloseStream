@@ -160,6 +160,9 @@ async def block_user(
             Friendship.user_low_id == low, Friendship.user_high_id == high
         )
     )
+    if existing and existing.status == "blocked" and existing.initiator_id != auth.user.id:
+        raise ForbiddenError("Cannot modify or remove another user's block")
+
     if body.unblock:
         if existing and existing.status == "blocked" and existing.initiator_id == auth.user.id:
             await db.delete(existing)
@@ -167,9 +170,6 @@ async def block_user(
         return BlockUserResponse(blocked=False)
 
     if existing:
-        if existing.status == "blocked" and existing.initiator_id != auth.user.id:
-            # Do not transfer ownership of the other user's block record
-            return BlockUserResponse(blocked=True)
         existing.status = "blocked"
         existing.initiator_id = auth.user.id
     else:

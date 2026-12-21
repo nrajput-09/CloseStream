@@ -385,7 +385,11 @@ export function RegisterPage() {
   return (
     <AuthShell
       title="Create an account"
-      subtitle="Stored locally in this demo so you can try everything right away."
+      subtitle={
+        isMockMode
+          ? 'Stored locally in this demo so you can try everything right away.'
+          : 'Create your private account to join servers and watch parties.'
+      }
     >
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
         {serverError && (

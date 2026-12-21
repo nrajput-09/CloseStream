@@ -21,13 +21,13 @@ class AttachmentSchema(CamelModel):
 
 
 class PollOptionSchema(CamelModel):
-    id: str
+    id: str | None = None
     label: str = Field(min_length=1, max_length=160)
     voter_ids: list[str] = Field(default_factory=list)
 
 
 class PollDataSchema(CamelModel):
-    id: str
+    id: str | None = None
     question: str = Field(min_length=1, max_length=300)
     options: list[PollOptionSchema] = Field(min_length=2, max_length=12)
     allow_multiple: bool | None = False

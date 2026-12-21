@@ -282,13 +282,16 @@ async def logout(
     settings: SettingsDep,
 ) -> Response:
     verify_cookie_csrf(request, settings)
+    now = utcnow()
+    revoked_any = False
+
+    # Revoke the session referenced by the refresh cookie (if present)
     raw = request.cookies.get(REFRESH_COOKIE_NAME)
     if raw:
         from app.core.security import hash_token
 
         rt = await db.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_token(raw)))
         if rt:
-            now = utcnow()
             await db.execute(
                 update(Session)
                 .where(Session.family_id == rt.family_id)
@@ -301,7 +304,37 @@ async def logout(
             )
             if redis is not None:
                 await redis.set(f"session:revoked:{rt.session_id}", "1", ex=3600)
-            await db.commit()
+            revoked_any = True
+
+    # Also revoke the session referenced by the Authorization Bearer token (if present)
+    auth_header = request.headers.get("authorization", "")
+    if auth_header.startswith("Bearer "):
+        from app.core.security import decode_access_token
+
+        raw_access = auth_header[7:].strip()
+        if raw_access:
+            try:
+                claims = decode_access_token(raw_access, settings)
+                bearer_sid = str(claims.get("sid", ""))
+                if bearer_sid:
+                    await db.execute(
+                        update(Session)
+                        .where(Session.id == bearer_sid, Session.revoked_at.is_(None))
+                        .values(revoked_at=now)
+                    )
+                    await db.execute(
+                        update(RefreshToken)
+                        .where(RefreshToken.session_id == bearer_sid, RefreshToken.revoked_at.is_(None))
+                        .values(revoked_at=now)
+                    )
+                    if redis is not None:
+                        await redis.set(f"session:revoked:{bearer_sid}", "1", ex=3600)
+                    revoked_any = True
+            except Exception:
+                pass
+
+    if revoked_any:
+        await db.commit()
     _clear_refresh_cookie(response, settings)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

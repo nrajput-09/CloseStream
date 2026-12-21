@@ -66,3 +66,11 @@ exclude = ["alembic/"]
 asyncio_mode = "auto"
 testpaths = ["tests"]
 filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/db/seed.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
