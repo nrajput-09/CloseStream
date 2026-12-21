@@ -59,6 +59,9 @@ export function getAccessToken(): string | null {
 export function setAuthSession(token: string | null, userId: string | null): void {
   accessToken = token;
   currentSessionUserId = userId;
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('closestream:auth-session', { detail: { token } }));
+  }
 }
 
 async function request<T>(

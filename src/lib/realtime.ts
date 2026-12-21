@@ -130,6 +130,16 @@ class WebSocketRealtime implements RealtimeClient {
   private manualClose = false;
   private token: string | null = null;
 
+  constructor() {
+    window.addEventListener('closestream:auth-session', (event) => {
+      const token = (event as CustomEvent<{ token: string | null }>).detail?.token ?? null;
+      this.token = token;
+      if (token && this.ws?.readyState === WebSocket.OPEN) {
+        this.ws.send(JSON.stringify({ type: 'auth', token }));
+      }
+    });
+  }
+
   private wsUrl(): string | null {
     const configured = (import.meta.env.VITE_WS_URL || '').trim().replace(/\/$/, '');
     if (!configured) return null;
@@ -198,7 +208,9 @@ class WebSocketRealtime implements RealtimeClient {
 
       socket.onopen = () => {
         this.reconnectAttempt = 0;
-        const tok = this.token || getAccessToken();
+        // REST refresh can rotate the token while the realtime client remains alive.
+        const tok = getAccessToken() || this.token;
+        this.token = tok;
         if (tok) {
           // Authenticate via first WebSocket frame (never URL query params)
           socket.send(JSON.stringify({ type: 'auth', token: tok }));
