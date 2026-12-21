@@ -60,6 +60,7 @@ async def create_server_with_defaults(
         accepted_rules_user_ids=[owner_id],
     )
     db.add(server)
+    await db.flush()
 
     everyone_role = Role(
         id=new_id("rol"),
@@ -86,6 +87,7 @@ async def create_server_with_defaults(
     text_cat = Category(id=new_id("cat"), server_id=server_id, name="Text Channels", position=0)
     voice_cat = Category(id=new_id("cat"), server_id=server_id, name="Voice Rooms", position=1)
     db.add_all([text_cat, voice_cat])
+    await db.flush()
 
     general_ch = Channel(
         id=new_id("ch"),
@@ -110,6 +112,7 @@ async def create_server_with_defaults(
     db.add_all([general_ch, voice_ch])
 
     db.add(ServerMember(server_id=server_id, user_id=owner_id))
+    await db.flush()
     db.add(MemberRole(server_id=server_id, user_id=owner_id, role_id=everyone_role.id))
     db.add(MemberRole(server_id=server_id, user_id=owner_id, role_id=owner_role.id))
     db.add(AutomodConfig(server_id=server_id, enabled=False))
