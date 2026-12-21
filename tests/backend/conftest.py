@@ -4,6 +4,7 @@ import os
 import sys
 import uuid
 from collections.abc import AsyncIterator
+from ipaddress import IPv6Address
 from pathlib import Path
 
 import httpx
@@ -32,7 +33,8 @@ def unique_username(prefix: str = "qa") -> str:
 @pytest_asyncio.fixture
 async def client() -> AsyncIterator[httpx.AsyncClient]:
     from app.db.session import close_resources
-    transport = httpx.ASGITransport(app=app)
+    # Keep each test's rate-limit bucket separate while preserving it within the test.
+    transport = httpx.ASGITransport(app=app, client=(str(IPv6Address(uuid.uuid4().int)), 12345))
     try:
         async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as ac:
             yield ac
