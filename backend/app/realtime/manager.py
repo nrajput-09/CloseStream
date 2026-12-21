@@ -13,7 +13,7 @@ from app.core.logging import get_logger
 logger = get_logger("realtime.manager")
 
 
-@dataclass
+@dataclass(eq=False)
 class ClientConnection:
     websocket: WebSocket
     user_id: str
