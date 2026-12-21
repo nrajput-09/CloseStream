@@ -85,7 +85,7 @@ async def get_automod(
         max_mentions=cfg.max_mentions,
         spam_window_sec=cfg.spam_window_sec,
         spam_max_msgs=cfg.spam_max_msgs,
-        action=cfg.action,  # type: ignore[arg-type]
+        action=cfg.action,
         log_channel_id=cfg.log_channel_id,
     )
 

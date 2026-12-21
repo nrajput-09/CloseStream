@@ -2,11 +2,12 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 
 class HasId(Protocol):
-    id: str
+    @property
+    def id(self) -> Any: ...
 
 
 @dataclass(frozen=True)

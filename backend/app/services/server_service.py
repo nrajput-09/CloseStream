@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from typing import Any
 
 from redis.asyncio import Redis
 from sqlalchemy import select
@@ -123,7 +124,7 @@ async def create_server_with_defaults(
 
 async def ensure_member_joined(
     db: AsyncSession,
-    redis: Redis | None,
+    redis: Redis[Any] | None,
     server: Server,
     user_id: str,
 ) -> None:
@@ -171,7 +172,7 @@ async def create_invite(
 
 
 async def join_server_by_invite(
-    db: AsyncSession, redis: Redis | None, code: str, user_id: str
+    db: AsyncSession, redis: Redis[Any] | None, code: str, user_id: str
 ) -> Server:
     invite = await db.scalar(select(Invite).where(Invite.code == code.strip()).with_for_update())
     if not invite or invite.revoked:

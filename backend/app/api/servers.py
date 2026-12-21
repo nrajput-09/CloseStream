@@ -86,7 +86,9 @@ async def accept_onboarding(
     # Allow picking ONLY non-privileged roles marked pickable in welcome_config
     from app.core.permissions import has_permission
 
-    pickable = set((server.welcome_config or {}).get("pickableRoleIds", []))  # type: ignore[arg-type]
+    welcome_cfg = server.welcome_config or {}
+    raw_pickable = welcome_cfg.get("pickableRoleIds", [])
+    pickable = set(raw_pickable) if isinstance(raw_pickable, list) else set()
     if body.role_ids:
         for rid in body.role_ids:
             if rid not in pickable:

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,7 +13,7 @@ from app.schemas.auth import AwardXpResponse
 
 async def award_server_xp(
     db: AsyncSession,
-    redis: Redis | None,
+    redis: Redis[Any] | None,
     server: Server,
     user_id: str,
     requested_amount: int,

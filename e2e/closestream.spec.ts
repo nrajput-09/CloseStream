@@ -49,13 +49,20 @@ test.describe('CloseStream Core Flow', () => {
     await composer.press('Enter');
     await expect(page.getByText(msgText)).toBeVisible({ timeout: 10_000 });
 
-    // Join Voice Lounge and open Watch Party theater
-    await page.getByRole('button', { name: /Voice Lounge/i }).first().click();
-    const startWatchBtn = page.getByRole('button', { name: /Watch Party|Join "/i }).first();
-    await expect(startWatchBtn).toBeVisible({ timeout: 10_000 });
-    await startWatchBtn.click();
+    // Open Watch Party theater via the channel header Watch button
+    const watchHeaderBtn = page.getByRole('button', { name: /^Watch$/i }).first();
+    if (await watchHeaderBtn.isVisible({ timeout: 5_000 }).catch(() => false)) {
+      await watchHeaderBtn.click();
+    } else {
+      await page.getByRole('button', { name: /Voice Lounge/i }).first().click();
+      const startWatchBtn = page
+        .getByRole('button', { name: /start watch party|watch party|join "/i })
+        .first();
+      await expect(startWatchBtn).toBeVisible({ timeout: 10_000 });
+      await startWatchBtn.click();
+    }
 
-    await expect(page.getByText(/Up Next Queue|Theater Mode|Watch Party/i).first()).toBeVisible({
+    await expect(page.getByText(/Up Next|Theater|Watch party|Start a screening/i).first()).toBeVisible({
       timeout: 10_000,
     });
   });

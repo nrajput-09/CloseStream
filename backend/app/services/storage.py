@@ -102,12 +102,15 @@ def strip_image_exif(data: bytes, mime_type: str) -> bytes:
         return data
     try:
         Image.MAX_IMAGE_PIXELS = 25_000_000
-        with Image.open(io.BytesIO(data)) as img:
+        with Image.open(io.BytesIO(data)) as raw_img:
             out = io.BytesIO()
             fmt = {"image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WEBP"}[mime_type]
-            if fmt == "JPEG" and img.mode in ("RGBA", "P"):
-                img = img.convert("RGB")
-            img.save(out, format=fmt)
+            img_out: Image.Image = (
+                raw_img.convert("RGB")
+                if fmt == "JPEG" and raw_img.mode in ("RGBA", "P")
+                else raw_img
+            )
+            img_out.save(out, format=fmt)
             return out.getvalue()
     except Exception:
         raise BadRequestError("Invalid image payload") from None

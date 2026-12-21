@@ -102,12 +102,12 @@ async def serialize_user(db: AsyncSession, user: User) -> UserOut:
         banner_url=profile.banner_url if profile else None,
         bio=profile.bio if profile else None,
         pronouns=profile.pronouns if profile else None,
-        badges=badges,  # type: ignore[arg-type]
+        badges=badges,
         rich_presence=user.rich_presence,
         xp_by_server={row.server_id: row.xp for row in xp_rows},
-        presence=user.presence,  # type: ignore[arg-type]
+        presence=user.presence,
         custom_status=user.custom_status,
-        name_color=(profile.name_color if profile else "cream"),  # type: ignore[arg-type]
+        name_color=(profile.name_color if profile else "cream"),
         created_at=user.created_at.isoformat(),
     )
 
@@ -459,7 +459,7 @@ async def serialize_events_bulk(
             title=e.title,
             description=e.description,
             video_url=e.video_url,
-            source_type=e.source_type,  # type: ignore[arg-type]
+            source_type=e.source_type,
             start_at=e.start_at.isoformat(),
             created_by=e.created_by or "",
             rsvps=rsvp_map.get(e.id, {}),

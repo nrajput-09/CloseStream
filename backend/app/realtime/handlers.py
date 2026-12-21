@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import time
 from typing import Any
@@ -560,7 +561,8 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
             return
         auth_msg = json.loads(raw_auth)
     except Exception:
-        await websocket.close(code=4401, reason="Authentication required")
+        with contextlib.suppress(RuntimeError, WebSocketDisconnect):
+            await websocket.close(code=4401, reason="Authentication required")
         return
 
     if (

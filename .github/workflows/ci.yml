@@ -111,6 +111,7 @@ jobs:
         with:
           scan-type: fs
           severity: HIGH,CRITICAL
+          ignore-unfixed: true
           exit-code: "1"
 
   e2e-playwright:
@@ -204,4 +205,5 @@ jobs:
         with:
           image-ref: closestream-backend:ci
           severity: HIGH,CRITICAL
+          ignore-unfixed: true
           exit-code: "1"

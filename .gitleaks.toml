@@ -1,0 +1,9 @@
+title = "CloseStream Gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Allow CI-only dummy TOTP test key in GitHub Actions workflow"
+paths = ['''^\.github/workflows/ci\.yml$''']
+regexes = ['''Y2ktb25seS10b3RwLWZlcm5ldC1rZXktMzItYnl0ZXM=''']

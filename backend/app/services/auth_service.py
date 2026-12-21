@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import secrets
 from datetime import timedelta
+from typing import Any
 
 import pyotp
 from redis.asyncio import Redis
@@ -170,7 +171,7 @@ async def register_user(
 
 async def login_user(
     db: AsyncSession,
-    redis: Redis | None,
+    redis: Redis[Any] | None,
     settings: Settings,
     email: str,
     password: str,
@@ -223,7 +224,7 @@ async def login_user(
 
 async def verify_2fa_login(
     db: AsyncSession,
-    redis: Redis | None,
+    redis: Redis[Any] | None,
     settings: Settings,
     user_id: str,
     code: str,
@@ -410,7 +411,7 @@ async def rotate_refresh_token(
 
 
 async def revoke_session_by_id(
-    db: AsyncSession, redis: Redis | None, user_id: str, session_id: str
+    db: AsyncSession, redis: Redis[Any] | None, user_id: str, session_id: str
 ) -> None:
     sess = await db.get(Session, session_id)
     if not sess or sess.user_id != user_id:
@@ -427,7 +428,7 @@ async def revoke_session_by_id(
 
 
 async def revoke_all_other_sessions(
-    db: AsyncSession, redis: Redis | None, user_id: str, current_session_id: str
+    db: AsyncSession, redis: Redis[Any] | None, user_id: str, current_session_id: str
 ) -> None:
     now = utcnow()
     sessions = list(
@@ -499,7 +500,7 @@ async def create_password_reset(db: AsyncSession, settings: Settings, email: str
 
 
 async def reset_password_with_token(
-    db: AsyncSession, redis: Redis | None, raw_token: str, new_password: str
+    db: AsyncSession, redis: Redis[Any] | None, raw_token: str, new_password: str
 ) -> None:
     validate_password_strength(new_password)
     now = utcnow()

@@ -16,16 +16,16 @@ PUBSUB_CHANNEL = "closestream:events"
 
 
 class RealtimeBus:
-    """Redis pub/sub event bus for horizontal WebSocket fan-out."""
+    """Redis[Any] pub/sub event bus for horizontal WebSocket fan-out."""
 
     def __init__(self) -> None:
-        self._redis: Redis | None = None
+        self._redis: Redis[Any] | None = None
         self._task: asyncio.Task[None] | None = None
         self._handler: Callable[[dict[str, Any]], Awaitable[None]] | None = None
 
     def attach(
         self,
-        redis: Redis,
+        redis: Redis[Any],
         handler: Callable[[dict[str, Any]], Awaitable[None]],
     ) -> None:
         self._redis = redis

@@ -93,7 +93,7 @@ def promote_next_host(state: dict[str, Any], leaving_user_id: str) -> dict[str, 
     return next_state
 
 
-async def get_watch_state(redis: Redis | None, channel_id: str) -> dict[str, Any] | None:
+async def get_watch_state(redis: Redis[Any] | None, channel_id: str) -> dict[str, Any] | None:
     if redis is None:
         return None
     raw = await redis.get(_key(channel_id))
@@ -105,13 +105,15 @@ async def get_watch_state(redis: Redis | None, channel_id: str) -> dict[str, Any
     return state
 
 
-async def save_watch_state(redis: Redis | None, channel_id: str, state: dict[str, Any]) -> None:
+async def save_watch_state(
+    redis: Redis[Any] | None, channel_id: str, state: dict[str, Any]
+) -> None:
     if redis is None:
         return
     await redis.set(_key(channel_id), json.dumps(state, default=str), ex=WATCH_TTL_SEC)
 
 
-async def delete_watch_state(redis: Redis | None, channel_id: str) -> None:
+async def delete_watch_state(redis: Redis[Any] | None, channel_id: str) -> None:
     if redis is None:
         return
     await redis.delete(_key(channel_id))

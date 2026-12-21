@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Annotated
+from typing import Annotated, Any
 from urllib.parse import urlparse
 
 from fastapi import Depends, Request
@@ -59,7 +59,7 @@ def verify_cookie_csrf(request: Request, settings: Settings) -> None:
 
 
 async def enforce_rate_limit(
-    redis: Redis | None,
+    redis: Redis[Any] | None,
     key: str,
     limit: int,
     window_sec: int,
@@ -77,7 +77,7 @@ async def enforce_rate_limit(
 async def get_auth_context(
     request: Request,
     db: Annotated[AsyncSession, Depends(get_db)],
-    redis: Annotated[Redis | None, Depends(get_redis)],
+    redis: Annotated[Redis[Any] | None, Depends(get_redis)],
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> AuthContext:
     # Strictly forbid tokens passed in query strings
@@ -117,6 +117,6 @@ async def get_auth_context(
 
 
 DbDep = Annotated[AsyncSession, Depends(get_db)]
-RedisDep = Annotated[Redis | None, Depends(get_redis)]
+RedisDep = Annotated[Redis[Any] | None, Depends(get_redis)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 AuthDep = Annotated[AuthContext, Depends(get_auth_context)]

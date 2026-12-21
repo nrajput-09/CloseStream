@@ -148,7 +148,7 @@ async def unlock_badge(body: UnlockBadgeRequest, auth: AuthDep, db: DbDep) -> Un
     badges = list(
         await db.scalars(select(UserBadge.badge_id).where(UserBadge.user_id == auth.user.id))
     )
-    return UnlockBadgeResponse(unlocked=unlocked, badges=badges)  # type: ignore[arg-type]
+    return UnlockBadgeResponse(unlocked=unlocked, badges=badges)
 
 
 @router.post("/servers/{server_id}/xp", response_model=AwardXpResponse)

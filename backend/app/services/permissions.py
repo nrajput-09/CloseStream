@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -34,7 +36,7 @@ def _cache_key(server_id: str, user_id: str, channel_id: str | None = None) -> s
     return f"perm:{server_id}:{user_id}:base"
 
 
-async def invalidate_server_permissions(redis: Redis | None, server_id: str) -> None:
+async def invalidate_server_permissions(redis: Redis[Any] | None, server_id: str) -> None:
     if redis is None:
         return
     pattern = f"perm:{server_id}:*"
@@ -100,7 +102,7 @@ def _to_override_snaps(overrides: list[ChannelPermissionOverride]) -> list[Overr
 
 async def get_effective_server_permissions(
     db: AsyncSession,
-    redis: Redis | None,
+    redis: Redis[Any] | None,
     server: Server,
     user_id: str,
 ) -> int:
@@ -120,7 +122,7 @@ async def get_effective_server_permissions(
 
 async def get_effective_channel_permissions(
     db: AsyncSession,
-    redis: Redis | None,
+    redis: Redis[Any] | None,
     server: Server,
     channel: Channel,
     user_id: str,
@@ -154,7 +156,7 @@ async def get_effective_channel_permissions(
 
 async def require_server_permission(
     db: AsyncSession,
-    redis: Redis | None,
+    redis: Redis[Any] | None,
     server_id: str,
     user_id: str,
     perm: Permission,
@@ -168,7 +170,7 @@ async def require_server_permission(
 
 async def require_channel_permission(
     db: AsyncSession,
-    redis: Redis | None,
+    redis: Redis[Any] | None,
     channel_id: str,
     user_id: str,
     perm: Permission,
@@ -189,7 +191,7 @@ async def get_actor_highest_position(db: AsyncSession, server: Server, user_id: 
 
 async def resolve_channel_or_dm_access(
     db: AsyncSession,
-    redis: Redis | None,
+    redis: Redis[Any] | None,
     channel_id: str,
     user_id: str,
     perm: Permission,
@@ -214,7 +216,7 @@ async def resolve_channel_or_dm_access(
 
 
 async def user_can_view_channel(
-    db: AsyncSession, redis: Redis | None, channel_id: str, user_id: str
+    db: AsyncSession, redis: Redis[Any] | None, channel_id: str, user_id: str
 ) -> bool:
     try:
         await resolve_channel_or_dm_access(db, redis, channel_id, user_id, Permission.VIEW_CHANNEL)

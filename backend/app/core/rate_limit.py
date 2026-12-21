@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import time
 import uuid
+from typing import Any
 
 from redis.asyncio import Redis
 
 from app.core.errors import RateLimitError
 
-# Atomic sliding-window Lua script in Redis
+# Atomic sliding-window Lua script in Redis[Any]
 _SLIDING_WINDOW_LUA = """
 local key = KEYS[1]
 local now_ms = tonumber(ARGV[1])
@@ -32,14 +33,14 @@ return {1, 0}
 
 
 class SlidingWindowRateLimiter:
-    def __init__(self, redis: Redis) -> None:  # type: ignore[type-arg]
+    def __init__(self, redis: Redis[Any]) -> None:  # type: ignore[type-arg]
         self._redis = redis
 
     async def check(self, key: str, limit: int, window_sec: int) -> tuple[bool, int]:
         now_ms = int(time.time() * 1000)
         window_ms = window_sec * 1000
         member = f"{now_ms}:{uuid.uuid4().hex[:8]}"
-        res = await self._redis.eval(  # type: ignore[misc]
+        res = await self._redis.eval(  # type: ignore[no-untyped-call]
             _SLIDING_WINDOW_LUA,
             1,
             f"rl:{key}",

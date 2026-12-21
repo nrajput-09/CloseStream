@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+from typing import Any
 
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -34,7 +35,7 @@ from app.services.automod import check_automod_spam, evaluate_automod_text
 
 async def enforce_channel_message_guards(
     db: AsyncSession,
-    redis: Redis | None,
+    redis: Redis[Any] | None,
     server: Server | None,
     channel: Channel | None,
     member: ServerMember | None,
@@ -87,7 +88,7 @@ async def enforce_channel_message_guards(
 
 async def create_message_record(
     db: AsyncSession,
-    redis: Redis | None,
+    redis: Redis[Any] | None,
     channel_id: str,
     author_id: str,
     body: CreateMessageRequest,

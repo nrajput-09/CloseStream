@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from typing import Any
 from urllib.parse import urlparse
 
 from redis.asyncio import Redis
@@ -59,7 +60,7 @@ def evaluate_automod_text(
 
 
 async def check_automod_spam(
-    redis: Redis | None,
+    redis: Redis[Any] | None,
     config: AutomodConfig | None,
     server_id: str,
     user_id: str,
