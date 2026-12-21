@@ -31,10 +31,13 @@ def unique_username(prefix: str = "qa") -> str:
 
 @pytest_asyncio.fixture
 async def client() -> AsyncIterator[httpx.AsyncClient]:
+    from app.db.session import close_resources
     transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as ac:
-        yield ac
-
+    try:
+        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as ac:
+            yield ac
+    finally:
+        await close_resources()
 
 async def register_user(
     client: httpx.AsyncClient,
