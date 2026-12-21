@@ -102,6 +102,7 @@ async def _issue_session_and_tokens(
         expires_at=expires_at,
     )
     db.add(sess)
+    await db.flush()
 
     raw_refresh = new_opaque_token(48)
     db.add(
