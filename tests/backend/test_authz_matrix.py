@@ -163,13 +163,20 @@ async def test_role_hierarchy_and_override_escalation_blocked(client: httpx.Asyn
     )
     assert esc.status_code == 403
 
+    allowed = await client.put(
+        f"/channels/{ch['id']}/overrides",
+        headers=mod["headers"],
+        json={"overrides": [{"roleId": mod_role.json()["id"], "allow": 0, "deny": 0}]},
+    )
+    assert allowed.status_code == 200
+    
     # Helper tries to grant ADMINISTRATOR via channel permission override -> blocked
     ov_esc = await client.put(
         f"/channels/{ch['id']}/overrides",
         headers=mod["headers"],
         json={
             "overrides": [
-                {"targetType": "role", "targetId": mod_role.json()["id"], "allow": 1 << 0, "deny": 0}
+                {"roleId": mod_role.json()["id"], "allow": 1 << 0, "deny": 0}
             ]
         },
     )
