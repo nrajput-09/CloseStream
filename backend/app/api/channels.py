@@ -29,7 +29,9 @@ from app.services.server_service import get_or_create_category
 router = APIRouter(tags=["channels"])
 
 
-@router.post("/servers/{server_id}/channels", response_model=ChannelOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/servers/{server_id}/channels", response_model=ChannelOut, status_code=status.HTTP_201_CREATED
+)
 async def create_channel(
     server_id: str, body: CreateChannelRequest, auth: AuthDep, db: DbDep, redis: RedisDep
 ) -> ChannelOut:
@@ -82,9 +84,7 @@ async def update_channel(
     await db.commit()
     overrides = list(
         await db.scalars(
-            select(ChannelPermissionOverride).where(
-                ChannelPermissionOverride.channel_id == ch.id
-            )
+            select(ChannelPermissionOverride).where(ChannelPermissionOverride.channel_id == ch.id)
         )
     )
     await bus.publish_server(server.id, "server.sync", {"serverId": server.id})
@@ -120,9 +120,7 @@ async def reorder_channels(
 
 
 @router.delete("/channels/{channel_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_channel(
-    channel_id: str, auth: AuthDep, db: DbDep, redis: RedisDep
-) -> Response:
+async def delete_channel(channel_id: str, auth: AuthDep, db: DbDep, redis: RedisDep) -> Response:
     ch = await get_channel_or_404(db, channel_id)
     server, _, _ = await require_server_permission(
         db, redis, ch.server_id, auth.user.id, Permission.MANAGE_CHANNELS
@@ -148,9 +146,7 @@ async def update_overrides(
     server, _, actor_perms = await require_server_permission(
         db, redis, ch.server_id, auth.user.id, Permission.MANAGE_ROLES
     )
-    valid_role_ids = set(
-        await db.scalars(select(Role.id).where(Role.server_id == server.id))
-    )
+    valid_role_ids = set(await db.scalars(select(Role.id).where(Role.server_id == server.id)))
     for ov in body.overrides:
         if ov.role_id not in valid_role_ids:
             raise BadRequestError(f"Role '{ov.role_id}' does not belong to this server")

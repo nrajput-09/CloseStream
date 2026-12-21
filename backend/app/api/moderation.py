@@ -48,9 +48,7 @@ router = APIRouter(tags=["moderation", "analytics"])
 async def get_audit_logs(
     server_id: str, auth: AuthDep, db: DbDep, redis: RedisDep
 ) -> list[AuditLogEntryOut]:
-    await require_server_permission(
-        db, redis, server_id, auth.user.id, Permission.VIEW_AUDIT_LOG
-    )
+    await require_server_permission(db, redis, server_id, auth.user.id, Permission.VIEW_AUDIT_LOG)
     rows = list(
         await db.scalars(
             select(AuditLog)
@@ -116,12 +114,16 @@ async def update_automod(
     cfg.action = body.action
     cfg.log_channel_id = body.log_channel_id
 
-    await record_audit(db, server.id, auth.user.id, "automod.update", "Updated automod configuration")
+    await record_audit(
+        db, server.id, auth.user.id, "automod.update", "Updated automod configuration"
+    )
     await db.commit()
     return body
 
 
-@router.post("/servers/{server_id}/members/{user_id}/timeout", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/servers/{server_id}/members/{user_id}/timeout", status_code=status.HTTP_204_NO_CONTENT
+)
 async def timeout_member(
     server_id: str,
     user_id: str,
@@ -208,9 +210,7 @@ async def ban_member(
     from app.db.models import Channel
     from app.realtime.manager import manager
 
-    srv_channels = set(
-        await db.scalars(select(Channel.id).where(Channel.server_id == server_id))
-    )
+    srv_channels = set(await db.scalars(select(Channel.id).where(Channel.server_id == server_id)))
     manager.evict_user_from_server(user_id, server_id, srv_channels)
     await bus.publish_server(server.id, "server.sync", {"serverId": server.id})
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -249,9 +249,7 @@ async def create_report(
     ch = await db.get(Channel, body.channel_id)
     if not ch or ch.server_id != body.server_id:
         raise NotFoundError("Channel not found in this server")
-    await require_channel_permission(
-        db, redis, ch.id, auth.user.id, Permission.VIEW_CHANNEL
-    )
+    await require_channel_permission(db, redis, ch.id, auth.user.id, Permission.VIEW_CHANNEL)
     msg = await db.get(Message, body.message_id)
     if not msg or msg.channel_id != ch.id:
         raise NotFoundError("Reported message not found in this channel")
@@ -275,9 +273,7 @@ async def create_report(
 async def list_reports(
     server_id: str, auth: AuthDep, db: DbDep, redis: RedisDep
 ) -> list[ModerationReportOut]:
-    await require_server_permission(
-        db, redis, server_id, auth.user.id, Permission.MODERATE_MEMBERS
-    )
+    await require_server_permission(db, redis, server_id, auth.user.id, Permission.MODERATE_MEMBERS)
     rows = list(
         await db.scalars(
             select(ModerationReport)

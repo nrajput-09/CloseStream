@@ -94,8 +94,7 @@ def _to_role_snaps(roles: list[Role]) -> list[RoleSnap]:
 
 def _to_override_snaps(overrides: list[ChannelPermissionOverride]) -> list[OverrideSnap]:
     return [
-        OverrideSnap(role_id=o.role_id, allow=int(o.allow), deny=int(o.deny))
-        for o in overrides
+        OverrideSnap(role_id=o.role_id, allow=int(o.allow), deny=int(o.deny)) for o in overrides
     ]
 
 
@@ -182,9 +181,7 @@ async def require_channel_permission(
     return server, channel, member, perms
 
 
-async def get_actor_highest_position(
-    db: AsyncSession, server: Server, user_id: str
-) -> int:
+async def get_actor_highest_position(db: AsyncSession, server: Server, user_id: str) -> int:
     roles = list(await db.scalars(select(Role).where(Role.server_id == server.id)))
     role_ids = await get_member_role_ids(db, server.id, user_id)
     return highest_role_position(user_id, server.owner_id, role_ids, _to_role_snaps(roles))
@@ -220,9 +217,7 @@ async def user_can_view_channel(
     db: AsyncSession, redis: Redis | None, channel_id: str, user_id: str
 ) -> bool:
     try:
-        await resolve_channel_or_dm_access(
-            db, redis, channel_id, user_id, Permission.VIEW_CHANNEL
-        )
+        await resolve_channel_or_dm_access(db, redis, channel_id, user_id, Permission.VIEW_CHANNEL)
         return True
     except (ForbiddenError, NotFoundError):
         return False

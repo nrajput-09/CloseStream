@@ -37,9 +37,11 @@ def _register_sync(tc: TestClient, email: str, username: str) -> dict:
 
 def test_websocket_rejects_query_param_and_invalid_first_frame() -> None:
     with TestClient(app) as tc:
-        with pytest.raises(WebSocketDisconnect) as exc_q:
-            with tc.websocket_connect("/ws?token=should-never-work") as ws:
-                ws.receive_text()
+        with (
+            pytest.raises(WebSocketDisconnect) as exc_q,
+            tc.websocket_connect("/ws?token=should-never-work") as ws,
+        ):
+            ws.receive_text()
         assert exc_q.value.code == 4401
 
         with tc.websocket_connect("/ws") as ws:

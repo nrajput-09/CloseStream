@@ -7,7 +7,7 @@ from app.core.errors import BadRequestError, ForbiddenError, NotFoundError
 from app.core.ids import new_id
 from app.core.permissions import Permission, can_grant_permissions
 from app.core.sanitize import sanitize_text
-from app.db.models import MemberRole, Role, Server, ServerMember
+from app.db.models import MemberRole, Role, ServerMember
 from app.deps import AuthDep, DbDep, RedisDep
 from app.realtime.bus import bus
 from app.schemas.servers import (
@@ -28,7 +28,9 @@ from app.services.serializers import serialize_role, serialize_server
 router = APIRouter(tags=["roles"])
 
 
-@router.post("/servers/{server_id}/roles", response_model=RoleOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/servers/{server_id}/roles", response_model=RoleOut, status_code=status.HTTP_201_CREATED
+)
 async def create_role(
     server_id: str, body: CreateRoleRequest, auth: AuthDep, db: DbDep, redis: RedisDep
 ) -> RoleOut:
@@ -40,7 +42,11 @@ async def create_role(
 
     existing_roles = list(await db.scalars(select(Role).where(Role.server_id == server.id)))
     actor_pos = await get_actor_highest_position(db, server, auth.user.id)
-    new_pos = min(max(1, len(existing_roles)), max(1, actor_pos - 1)) if server.owner_id != auth.user.id else max(1, len(existing_roles))
+    new_pos = (
+        min(max(1, len(existing_roles)), max(1, actor_pos - 1))
+        if server.owner_id != auth.user.id
+        else max(1, len(existing_roles))
+    )
 
     role = Role(
         id=new_id("rol"),
@@ -131,9 +137,7 @@ async def assign_member_roles(
     if not member:
         raise NotFoundError("Member not found")
 
-    all_roles = {
-        r.id: r for r in await db.scalars(select(Role).where(Role.server_id == server_id))
-    }
+    all_roles = {r.id: r for r in await db.scalars(select(Role).where(Role.server_id == server_id))}
     actor_pos = await get_actor_highest_position(db, server, auth.user.id)
     target_pos = await get_actor_highest_position(db, server, user_id)
     if server.owner_id != auth.user.id and user_id != auth.user.id and actor_pos <= target_pos:
@@ -164,32 +168,43 @@ async def assign_member_roles(
             raise ForbiddenError("Cannot assign the Owner role")
         if not role.is_default and server.owner_id != auth.user.id:
             if role.position >= actor_pos:
-                raise ForbiddenError("Cannot assign a role equal to or higher than your highest role")
+                raise ForbiddenError(
+                    "Cannot assign a role equal to or higher than your highest role"
+                )
             if not can_grant_permissions(actor_perms, role.permissions):
                 raise ForbiddenError("Cannot assign a role with permissions you do not hold")
         desired.add(rid)
 
-    # Prevent non-owner actors from stripping existing roles equal to or above their rank/permissions
+    # Prevent non-owner actors from stripping existing roles at/above their rank or permissions
     if server.owner_id != auth.user.id:
         for existing_rid in current_role_ids:
             if existing_rid not in desired:
                 existing_role = all_roles.get(existing_rid)
-                if existing_role and not existing_role.is_default:
-                    if existing_role.position >= actor_pos or not can_grant_permissions(
-                        actor_perms, existing_role.permissions
-                    ):
-                        raise ForbiddenError("Cannot remove a role equal to or higher than your highest role")
+                if (
+                    existing_role
+                    and not existing_role.is_default
+                    and (
+                        existing_role.position >= actor_pos
+                        or not can_grant_permissions(actor_perms, existing_role.permissions)
+                    )
+                ):
+                        raise ForbiddenError(
+                            "Cannot remove a role equal to or higher than your highest role"
+                        )
 
     await db.execute(
-        delete(MemberRole).where(
-            MemberRole.server_id == server_id, MemberRole.user_id == user_id
-        )
+        delete(MemberRole).where(MemberRole.server_id == server_id, MemberRole.user_id == user_id)
     )
     for rid in desired:
         db.add(MemberRole(server_id=server_id, user_id=user_id, role_id=rid))
 
     await record_audit(
-        db, server.id, auth.user.id, "member.roles", f"Updated roles for {user_id}", target_id=user_id
+        db,
+        server.id,
+        auth.user.id,
+        "member.roles",
+        f"Updated roles for {user_id}",
+        target_id=user_id,
     )
     await db.commit()
     await invalidate_server_permissions(redis, server_id)

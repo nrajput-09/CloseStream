@@ -59,12 +59,12 @@ async def get_friends(auth: AuthDep, db: DbDep) -> FriendsSnapshotOut:
                     created_at=row.created_at.isoformat(),
                 )
             )
-    return FriendsSnapshotOut(
-        friend_ids=friend_ids, requests=requests, blocked_ids=blocked_ids
-    )
+    return FriendsSnapshotOut(friend_ids=friend_ids, requests=requests, blocked_ids=blocked_ids)
 
 
-@router.post("/friends/request", response_model=FriendRequestOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/friends/request", response_model=FriendRequestOut, status_code=status.HTTP_201_CREATED
+)
 async def send_friend_request(
     body: SendFriendRequestBody, auth: AuthDep, db: DbDep, redis: RedisDep
 ) -> FriendRequestOut:
@@ -81,9 +81,7 @@ async def send_friend_request(
 
     low, high = _ordered_pair(auth.user.id, target.id)
     existing = await db.scalar(
-        select(Friendship).where(
-            Friendship.user_low_id == low, Friendship.user_high_id == high
-        )
+        select(Friendship).where(Friendship.user_low_id == low, Friendship.user_high_id == high)
     )
     if existing:
         if existing.status == "blocked":
@@ -135,9 +133,7 @@ async def delete_friend_or_request(identifier: str, auth: AuthDep, db: DbDep) ->
     if row is None:
         low, high = _ordered_pair(uid, identifier)
         row = await db.scalar(
-            select(Friendship).where(
-                Friendship.user_low_id == low, Friendship.user_high_id == high
-            )
+            select(Friendship).where(Friendship.user_low_id == low, Friendship.user_high_id == high)
         )
     if row is None or uid not in (row.user_low_id, row.user_high_id):
         raise NotFoundError("Friend or request not found")
@@ -156,9 +152,7 @@ async def block_user(
         raise BadRequestError("Cannot block yourself")
     low, high = _ordered_pair(auth.user.id, target_user_id)
     existing = await db.scalar(
-        select(Friendship).where(
-            Friendship.user_low_id == low, Friendship.user_high_id == high
-        )
+        select(Friendship).where(Friendship.user_low_id == low, Friendship.user_high_id == high)
     )
     if existing and existing.status == "blocked" and existing.initiator_id != auth.user.id:
         raise ForbiddenError("Cannot modify or remove another user's block")

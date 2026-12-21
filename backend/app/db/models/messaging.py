@@ -62,7 +62,9 @@ class Message(Base, TimestampMixin):
     )
     watch_timestamp_sec: Mapped[float | None] = mapped_column(Float, nullable=True)
     forwarded_from: Mapped[dict[str, str] | None] = mapped_column(JSONB, nullable=True)
-    attachments: Mapped[list[dict[str, object]]] = mapped_column(JSONB, default=list, nullable=False)
+    attachments: Mapped[list[dict[str, object]]] = mapped_column(
+        JSONB, default=list, nullable=False
+    )
     link_preview: Mapped[dict[str, str] | None] = mapped_column(JSONB, nullable=True)
     pinned: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     mentions: Mapped[list[str]] = mapped_column(JSONB, default=list, nullable=False)

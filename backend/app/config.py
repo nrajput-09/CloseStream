@@ -107,7 +107,10 @@ class Settings(BaseSettings):
         if self.livekit_enabled and not (
             self.livekit_url and self.livekit_api_key and self.livekit_api_secret
         ):
-            raise ValueError("LIVEKIT_URL, LIVEKIT_API_KEY, and LIVEKIT_API_SECRET are required when LIVEKIT_ENABLED=true")
+            raise ValueError(
+                "LIVEKIT_URL, LIVEKIT_API_KEY, and LIVEKIT_API_SECRET are required "
+                "when LIVEKIT_ENABLED=true"
+            )
         return self
 
 

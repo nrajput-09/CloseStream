@@ -16,8 +16,7 @@ def _normalize_path(path: str) -> str:
 def test_openapi_covers_every_documented_rest_endpoint() -> None:
     doc = API_DOC_PATH.read_text(encoding="utf-8")
     documented: set[tuple[str, str]] = {
-        (method.lower(), _normalize_path(path))
-        for method, path in _ROUTE_HEADING_RE.findall(doc)
+        (method.lower(), _normalize_path(path)) for method, path in _ROUTE_HEADING_RE.findall(doc)
     }
     schema = app.openapi()
     implemented: set[tuple[str, str]] = set()

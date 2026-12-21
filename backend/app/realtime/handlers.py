@@ -11,6 +11,7 @@ from sqlalchemy import select
 from app.config import get_settings
 from app.core.logging import get_logger
 from app.core.rate_limit import SlidingWindowRateLimiter
+from app.core.sanitize import sanitize_text, sanitize_url
 from app.core.security import decode_access_token
 from app.db.models import (
     Channel,
@@ -28,7 +29,6 @@ from app.realtime.presence import (
     mark_user_presence,
     touch_presence_heartbeat,
 )
-from app.core.sanitize import sanitize_text, sanitize_url
 from app.realtime.voice import (
     list_voice_participants,
     remove_user_from_all_voice,
@@ -95,9 +95,7 @@ async def _load_user_scopes(user_id: str) -> tuple[set[str], set[str], set[str]]
     redis = await get_redis()
     async with AsyncSessionLocal() as db:
         server_ids = set(
-            await db.scalars(
-                select(ServerMember.server_id).where(ServerMember.user_id == user_id)
-            )
+            await db.scalars(select(ServerMember.server_id).where(ServerMember.user_id == user_id))
         )
         channel_ids: set[str] = set()
         if server_ids:
@@ -117,9 +115,8 @@ async def _load_user_scopes(user_id: str) -> tuple[set[str], set[str], set[str]]
 
 async def _is_session_active(session_id: str, check_db: bool = True) -> bool:
     redis = await get_redis()
-    if redis is not None:
-        if await redis.exists(f"session:revoked:{session_id}"):
-            return False
+    if redis is not None and await redis.exists(f"session:revoked:{session_id}"):
+        return False
     if not check_db:
         return True
     async with AsyncSessionLocal() as db:
@@ -127,7 +124,9 @@ async def _is_session_active(session_id: str, check_db: bool = True) -> bool:
         return sess is not None and sess.revoked_at is None
 
 
-async def _broadcast_presence(user_id: str, presence: str, custom_status: str = "", server_ids: set[str] | None = None) -> None:
+async def _broadcast_presence(
+    user_id: str, presence: str, custom_status: str = "", server_ids: set[str] | None = None
+) -> None:
     payload: dict[str, Any] = {
         "userId": user_id,
         "presence": presence,
@@ -148,7 +147,9 @@ async def _handle_client_event(
 
     if event_type == "presence.update":
         if redis is not None:
-            ok, _ = await SlidingWindowRateLimiter(redis).check(f"ws:pres:{user_id}", limit=10, window_sec=10)
+            ok, _ = await SlidingWindowRateLimiter(redis).check(
+                f"ws:pres:{user_id}", limit=10, window_sec=10
+            )
             if not ok:
                 return
         presence = str(payload.get("presence", "online"))
@@ -172,7 +173,9 @@ async def _handle_client_event(
 
     if event_type == "presence.activity":
         if redis is not None:
-            ok, _ = await SlidingWindowRateLimiter(redis).check(f"ws:act:{user_id}", limit=10, window_sec=10)
+            ok, _ = await SlidingWindowRateLimiter(redis).check(
+                f"ws:act:{user_id}", limit=10, window_sec=10
+            )
             if not ok:
                 return
         rich = sanitize_text(str(payload.get("richPresence", "")), max_len=200)
@@ -210,7 +213,9 @@ async def _handle_client_event(
 
     if event_type == "typing.start":
         if redis is not None:
-            ok, _ = await SlidingWindowRateLimiter(redis).check(f"ws:typ:{user_id}:{channel_id}", limit=6, window_sec=5)
+            ok, _ = await SlidingWindowRateLimiter(redis).check(
+                f"ws:typ:{user_id}:{channel_id}", limit=6, window_sec=5
+            )
             if not ok:
                 return
         await bus.publish_channel(
@@ -227,7 +232,9 @@ async def _handle_client_event(
 
     if event_type in {"voice.join", "voice.state", "stage.state"}:
         if redis is not None:
-            ok, _ = await SlidingWindowRateLimiter(redis).check(f"ws:vstate:{user_id}", limit=20, window_sec=10)
+            ok, _ = await SlidingWindowRateLimiter(redis).check(
+                f"ws:vstate:{user_id}", limit=20, window_sec=10
+            )
             if not ok:
                 return
         participant = payload.get("participant")
@@ -237,7 +244,9 @@ async def _handle_client_event(
 
             try:
                 async with AsyncSessionLocal() as db:
-                    await resolve_channel_or_dm_access(db, redis, channel_id, user_id, Permission.CONNECT_VOICE)
+                    await resolve_channel_or_dm_access(
+                        db, redis, channel_id, user_id, Permission.CONNECT_VOICE
+                    )
             except Exception:
                 return
             safe_p = {k: v for k, v in participant.items() if k in _ALLOWED_PARTICIPANT_KEYS}
@@ -268,14 +277,16 @@ async def _handle_client_event(
                 ok, _ = await limiter.check(f"ws:rec:{user_id}", limit=10, window_sec=30)
             if not ok:
                 return
-        allowed = _ALLOWED_SOUNDBOARD_KEYS if event_type == "voice.soundboard" else _ALLOWED_RECORDING_KEYS
+        allowed = (
+            _ALLOWED_SOUNDBOARD_KEYS
+            if event_type == "voice.soundboard"
+            else _ALLOWED_RECORDING_KEYS
+        )
         safe: dict[str, Any] = {"channelId": channel_id, "userId": user_id}
         for key in allowed:
             if key in payload:
                 val = payload[key]
-                if isinstance(val, bool) or val is None:
-                    safe[key] = val
-                elif isinstance(val, (int, float)):
+                if isinstance(val, bool) or val is None or isinstance(val, (int, float)):
                     safe[key] = val
                 elif isinstance(val, str):
                     safe[key] = sanitize_text(val, max_len=120)
@@ -284,7 +295,9 @@ async def _handle_client_event(
 
     if event_type == "signal":
         if redis is not None:
-            ok, _ = await SlidingWindowRateLimiter(redis).check(f"ws:sig:{user_id}", limit=60, window_sec=10)
+            ok, _ = await SlidingWindowRateLimiter(redis).check(
+                f"ws:sig:{user_id}", limit=60, window_sec=10
+            )
             if not ok:
                 return
         to_user = str(payload.get("toUserId", ""))
@@ -293,7 +306,9 @@ async def _handle_client_event(
             return
         # Ensure target user is in the same voice room before relaying WebRTC signaling
         if redis is not None:
-            room_members = {str(p.get("userId", "")) for p in await list_voice_participants(redis, channel_id)}
+            room_members = {
+                str(p.get("userId", "")) for p in await list_voice_participants(redis, channel_id)
+            }
             if user_id not in room_members or to_user not in room_members:
                 return
         await bus.publish_user(
@@ -329,11 +344,17 @@ async def _handle_client_event(
 
     if event_type == "watch.start":
         if redis is not None:
-            ok, _ = await SlidingWindowRateLimiter(redis).check(f"ws:wstart:{user_id}", limit=5, window_sec=15)
+            ok, _ = await SlidingWindowRateLimiter(redis).check(
+                f"ws:wstart:{user_id}", limit=5, window_sec=15
+            )
             if not ok:
                 return
         existing = await get_watch_state(redis, channel_id)
-        if existing and existing.get("hostOnlyControls", True) and existing.get("hostUserId") != user_id:
+        if (
+            existing
+            and existing.get("hostOnlyControls", True)
+            and existing.get("hostUserId") != user_id
+        ):
             return
         session_obj = payload.get("session")
         if isinstance(session_obj, dict):
@@ -346,7 +367,9 @@ async def _handle_client_event(
             state["channelId"] = channel_id
             state["hostUserId"] = user_id
             state["videoUrl"] = clean_url
-            state["title"] = sanitize_text(str(state.get("title", "Watch Party")), max_len=200) or "Watch Party"
+            state["title"] = (
+                sanitize_text(str(state.get("title", "Watch Party")), max_len=200) or "Watch Party"
+            )
             state["viewerIds"] = [user_id]
             state["seq"] = int((existing or {}).get("seq", 0)) + 1
             state["updatedAtMs"] = int(time.time() * 1000)
@@ -371,7 +394,9 @@ async def _handle_client_event(
 
     if event_type in {"watch.play", "watch.pause", "watch.seek"}:
         if redis is not None:
-            ok, _ = await SlidingWindowRateLimiter(redis).check(f"ws:wctl:{user_id}", limit=15, window_sec=10)
+            ok, _ = await SlidingWindowRateLimiter(redis).check(
+                f"ws:wctl:{user_id}", limit=15, window_sec=10
+            )
             if not ok:
                 return
         current = await get_watch_state(redis, channel_id)
@@ -406,7 +431,11 @@ async def _handle_client_event(
 
     if event_type == "watch.stop":
         current = await get_watch_state(redis, channel_id)
-        if current and current.get("hostOnlyControls", True) and current.get("hostUserId") != user_id:
+        if (
+            current
+            and current.get("hostOnlyControls", True)
+            and current.get("hostUserId") != user_id
+        ):
             return
         await delete_watch_state(redis, channel_id)
         await bus.publish_channel(channel_id, "watch.stop", {"channelId": channel_id})
@@ -423,7 +452,8 @@ async def _handle_client_event(
             valid_target = False
             if redis is not None:
                 room_members = {
-                    str(p.get("userId", "")) for p in await list_voice_participants(redis, channel_id)
+                    str(p.get("userId", ""))
+                    for p in await list_voice_participants(redis, channel_id)
                 }
                 if new_host in room_members:
                     valid_target = True
@@ -470,10 +500,22 @@ async def _handle_client_event(
         out = dict(payload)
         out["channelId"] = channel_id
         if event_type == "watch.subtitles":
-            if current and current.get("hostOnlyControls", True) and current.get("hostUserId") != user_id:
+            if (
+                current
+                and current.get("hostOnlyControls", True)
+                and current.get("hostUserId") != user_id
+            ):
                 return
-            sub_url = sanitize_url(str(payload.get("subtitleUrl", ""))) if payload.get("subtitleUrl") else None
-            sub_label = sanitize_text(str(payload.get("subtitleLabel", "")), max_len=120) if payload.get("subtitleLabel") else None
+            sub_url = (
+                sanitize_url(str(payload.get("subtitleUrl", "")))
+                if payload.get("subtitleUrl")
+                else None
+            )
+            sub_label = (
+                sanitize_text(str(payload.get("subtitleLabel", "")), max_len=120)
+                if payload.get("subtitleLabel")
+                else None
+            )
             out["subtitleUrl"] = sub_url
             out["subtitleLabel"] = sub_label
             if current is not None:
@@ -488,7 +530,9 @@ async def _handle_client_event(
                 q_copy = dict(item)
                 raw_q_url = str(q_copy.get("videoUrl", ""))
                 q_copy["videoUrl"] = sanitize_url(raw_q_url) or ""
-                q_copy["title"] = sanitize_text(str(q_copy.get("title", "Queued item")), max_len=200)
+                q_copy["title"] = sanitize_text(
+                    str(q_copy.get("title", "Queued item")), max_len=200
+                )
                 safe_queue.append(q_copy)
             out["queue"] = safe_queue
             if current is not None:
@@ -519,7 +563,11 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
         await websocket.close(code=4401, reason="Authentication required")
         return
 
-    if not isinstance(auth_msg, dict) or auth_msg.get("type") != "auth" or not isinstance(auth_msg.get("token"), str):
+    if (
+        not isinstance(auth_msg, dict)
+        or auth_msg.get("type") != "auth"
+        or not isinstance(auth_msg.get("token"), str)
+    ):
         await websocket.close(code=4401, reason="Expected auth frame")
         return
 
@@ -601,7 +649,9 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
                 try:
                     new_claims = decode_access_token(frame["token"], settings)
                     new_sid = str(new_claims["sid"])
-                    if str(new_claims["sub"]) == user_id and await _is_session_active(new_sid, check_db=True):
+                    if str(new_claims["sub"]) == user_id and await _is_session_active(
+                        new_sid, check_db=True
+                    ):
                         conn.session_id = new_sid
                         conn.token_exp = int(new_claims["exp"])
                         last_db_check = now_mono
@@ -625,13 +675,9 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
         if is_last:
             await clear_user_presence(redis, user_id)
             await _broadcast_presence(user_id, "offline", "", conn.server_ids)
-            removed_rooms = await remove_user_from_all_voice(
-                redis, list(conn.channel_ids), user_id
-            )
+            removed_rooms = await remove_user_from_all_voice(redis, list(conn.channel_ids), user_id)
             for cid in removed_rooms:
-                await bus.publish_channel(
-                    cid, "voice.leave", {"channelId": cid, "userId": user_id}
-                )
+                await bus.publish_channel(cid, "voice.leave", {"channelId": cid, "userId": user_id})
             for cid in conn.channel_ids:
                 wstate = await get_watch_state(redis, cid)
                 if wstate and user_id in wstate.get("viewerIds", []):

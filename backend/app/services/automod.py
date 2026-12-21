@@ -34,7 +34,7 @@ def evaluate_automod_text(
             return AutomodDecision(
                 allowed=False,
                 action=config.action,
-                reason=f"Blocked term detected by automod",
+                reason="Blocked term detected by automod",
             )
 
     if config.allowed_domains:

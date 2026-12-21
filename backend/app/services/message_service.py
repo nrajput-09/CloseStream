@@ -3,7 +3,6 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from redis.asyncio import Redis
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import BadRequestError, ForbiddenError, RateLimitError
@@ -102,7 +101,11 @@ async def create_message_record(
 ) -> Message:
     clean_content = sanitize_text(body.content, max_len=4000)
     attachments_payload: list[dict[str, object]] = []
-    if body.attachments and channel is not None and not has_permission(perms, Permission.ATTACH_FILES):
+    if (
+        body.attachments
+        and channel is not None
+        and not has_permission(perms, Permission.ATTACH_FILES)
+    ):
         raise ForbiddenError("Missing ATTACH_FILES permission")
     for att in body.attachments or []:
         safe_url = sanitize_url(att.url)
@@ -126,7 +129,11 @@ async def create_message_record(
             raise BadRequestError("Thread does not belong to this channel")
 
     mentions = extract_mentions(clean_content)
-    if "everyone" in mentions and channel is not None and not has_permission(perms, Permission.MENTION_EVERYONE):
+    if (
+        "everyone" in mentions
+        and channel is not None
+        and not has_permission(perms, Permission.MENTION_EVERYONE)
+    ):
         mentions = [m for m in mentions if m != "everyone"]
 
     if bot_name is None:
@@ -154,7 +161,9 @@ async def create_message_record(
         reply_to_id=body.reply_to_id,
         thread_id=body.thread_id,
         watch_timestamp_sec=body.watch_timestamp_sec,
-        forwarded_from=body.forwarded_from.model_dump(by_alias=True) if body.forwarded_from else None,
+        forwarded_from=body.forwarded_from.model_dump(by_alias=True)
+        if body.forwarded_from
+        else None,
         attachments=attachments_payload,
         link_preview=link_preview,
         pinned=False,
@@ -208,9 +217,7 @@ async def create_message_record(
     return msg
 
 
-async def resolve_mentions_to_ids(
-    db: AsyncSession, channel_id: str, content: str
-) -> list[str]:
+async def resolve_mentions_to_ids(db: AsyncSession, channel_id: str, content: str) -> list[str]:
     names = extract_mentions(content)
     if not names:
         return []

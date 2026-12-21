@@ -5,9 +5,7 @@ from redis.asyncio import Redis
 PRESENCE_TTL_SEC = 75
 
 
-async def mark_user_presence(
-    redis: Redis | None, user_id: str, status: str = "online"
-) -> None:
+async def mark_user_presence(redis: Redis | None, user_id: str, status: str = "online") -> None:
     if redis is None:
         return
     await redis.set(f"presence:{user_id}", status, ex=PRESENCE_TTL_SEC)

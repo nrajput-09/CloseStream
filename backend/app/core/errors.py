@@ -72,9 +72,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(StarletteHTTPException)
-    async def handle_http_exception(
-        _request: Request, exc: StarletteHTTPException
-    ) -> JSONResponse:
+    async def handle_http_exception(_request: Request, exc: StarletteHTTPException) -> JSONResponse:
         detail = exc.detail if isinstance(exc.detail, str) else "Request failed"
         return JSONResponse(status_code=exc.status_code, content={"detail": detail})
 

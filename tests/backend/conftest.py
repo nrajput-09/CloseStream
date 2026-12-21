@@ -33,6 +33,7 @@ def unique_username(prefix: str = "qa") -> str:
 @pytest_asyncio.fixture
 async def client() -> AsyncIterator[httpx.AsyncClient]:
     from app.db.session import close_resources
+
     # Keep each test's rate-limit bucket separate while preserving it within the test.
     transport = httpx.ASGITransport(app=app, client=(str(IPv6Address(uuid.uuid4().int)), 12345))
     try:
@@ -40,6 +41,7 @@ async def client() -> AsyncIterator[httpx.AsyncClient]:
             yield ac
     finally:
         await close_resources()
+
 
 async def register_user(
     client: httpx.AsyncClient,

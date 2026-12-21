@@ -42,6 +42,7 @@ router = APIRouter(tags=["users"])
 @router.get("/users", response_model=list[UserOut])
 async def list_users(auth: AuthDep, db: DbDep) -> list[UserOut]:
     from sqlalchemy import or_
+
     from app.db.models import DMParticipant, Friendship
 
     uid = auth.user.id
@@ -58,9 +59,7 @@ async def list_users(auth: AuthDep, db: DbDep) -> list[UserOut]:
         )
 
     dm_ids = list(
-        await db.scalars(
-            select(DMParticipant.conversation_id).where(DMParticipant.user_id == uid)
-        )
+        await db.scalars(select(DMParticipant.conversation_id).where(DMParticipant.user_id == uid))
     )
     if dm_ids:
         visible_ids.update(
@@ -70,9 +69,7 @@ async def list_users(auth: AuthDep, db: DbDep) -> list[UserOut]:
         )
 
     for fr in await db.scalars(
-        select(Friendship).where(
-            or_(Friendship.user_low_id == uid, Friendship.user_high_id == uid)
-        )
+        select(Friendship).where(or_(Friendship.user_low_id == uid, Friendship.user_high_id == uid))
     ):
         visible_ids.add(fr.user_high_id if fr.user_low_id == uid else fr.user_low_id)
 
@@ -141,9 +138,7 @@ async def update_me(body: UpdateMeRequest, auth: AuthDep, db: DbDep) -> UserOut:
 @router.post("/users/me/badges", response_model=UnlockBadgeResponse)
 async def unlock_badge(body: UnlockBadgeRequest, auth: AuthDep, db: DbDep) -> UnlockBadgeResponse:
     existing = await db.scalar(
-        select(UserBadge).where(
-            UserBadge.user_id == auth.user.id, UserBadge.badge_id == body.badge
-        )
+        select(UserBadge).where(UserBadge.user_id == auth.user.id, UserBadge.badge_id == body.badge)
     )
     unlocked = False
     if existing is None:

@@ -13,7 +13,6 @@ from app.core.sanitize import sanitize_text
 from app.db.base import utcnow
 from app.db.models import (
     Bookmark,
-    Channel,
     Message,
     MessageReminder,
     Poll,
@@ -58,7 +57,7 @@ def _parse_iso(value: str) -> datetime:
     try:
         return datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError:
-        raise BadRequestError("Invalid ISO-8601 timestamp")
+        raise BadRequestError("Invalid ISO-8601 timestamp") from None
 
 
 @router.get("/channels/{channel_id}/messages", response_model=PaginatedMessagesOut)
@@ -70,9 +69,7 @@ async def get_messages(
     before: str | None = None,
     limit: int = Query(default=50, ge=1, le=100),
 ) -> PaginatedMessagesOut:
-    await resolve_channel_or_dm_access(
-        db, redis, channel_id, auth.user.id, Permission.VIEW_CHANNEL
-    )
+    await resolve_channel_or_dm_access(db, redis, channel_id, auth.user.id, Permission.VIEW_CHANNEL)
     eff_limit = clamp_limit(limit)
     stmt = (
         select(Message)
@@ -90,7 +87,11 @@ async def get_messages(
     )
 
 
-@router.post("/channels/{channel_id}/messages", response_model=MessageOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/channels/{channel_id}/messages",
+    response_model=MessageOut,
+    status_code=status.HTTP_201_CREATED,
+)
 async def send_message(
     channel_id: str,
     body: CreateMessageRequest,
@@ -101,11 +102,7 @@ async def send_message(
     scope, server, channel, dm, perms = await resolve_channel_or_dm_access(
         db, redis, channel_id, auth.user.id, Permission.SEND_MESSAGES
     )
-    member = (
-        await db.get(ServerMember, (server.id, auth.user.id))
-        if server is not None
-        else None
-    )
+    member = await db.get(ServerMember, (server.id, auth.user.id)) if server is not None else None
     msg = await create_message_record(
         db=db,
         redis=redis,
@@ -125,7 +122,11 @@ async def send_message(
         await bus.publish_channel(
             channel_id,
             "thread.message",
-            {"channelId": channel_id, "threadId": body.thread_id, "message": out.model_dump(by_alias=True)},
+            {
+                "channelId": channel_id,
+                "threadId": body.thread_id,
+                "message": out.model_dump(by_alias=True),
+            },
         )
     else:
         await bus.publish_channel(channel_id, "message.create", payload)
@@ -175,9 +176,7 @@ async def update_message(
 
 
 @router.delete("/messages/{message_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_message(
-    message_id: str, auth: AuthDep, db: DbDep, redis: RedisDep
-) -> Response:
+async def delete_message(message_id: str, auth: AuthDep, db: DbDep, redis: RedisDep) -> Response:
     msg = await db.get(Message, message_id)
     if not msg:
         raise NotFoundError("Message not found")
@@ -218,7 +217,11 @@ async def add_reaction(
     if existing is None:
         from sqlalchemy.exc import IntegrityError
 
-        db.add(Reaction(id=new_id("rx"), message_id=message_id, user_id=auth.user.id, emoji=clean_emoji))
+        db.add(
+            Reaction(
+                id=new_id("rx"), message_id=message_id, user_id=auth.user.id, emoji=clean_emoji
+            )
+        )
         try:
             await db.commit()
         except IntegrityError:
@@ -227,7 +230,12 @@ async def add_reaction(
             await bus.publish_channel(
                 msg.channel_id,
                 "reaction.add",
-                {"channelId": msg.channel_id, "messageId": message_id, "emoji": clean_emoji, "userId": auth.user.id},
+                {
+                    "channelId": msg.channel_id,
+                    "messageId": message_id,
+                    "emoji": clean_emoji,
+                    "userId": auth.user.id,
+                },
             )
     return await serialize_message(db, msg)
 
@@ -256,7 +264,12 @@ async def remove_reaction(
         await bus.publish_channel(
             msg.channel_id,
             "reaction.remove",
-            {"channelId": msg.channel_id, "messageId": message_id, "emoji": clean_emoji, "userId": auth.user.id},
+            {
+                "channelId": msg.channel_id,
+                "messageId": message_id,
+                "emoji": clean_emoji,
+                "userId": auth.user.id,
+            },
         )
     return await serialize_message(db, msg)
 
@@ -271,9 +284,7 @@ async def vote_poll(
     await resolve_channel_or_dm_access(
         db, redis, msg.channel_id, auth.user.id, Permission.VIEW_CHANNEL
     )
-    poll = await db.scalar(
-        select(Poll).where(Poll.message_id == message_id).with_for_update()
-    )
+    poll = await db.scalar(select(Poll).where(Poll.message_id == message_id).with_for_update())
     if not poll:
         raise NotFoundError("Poll not found on message")
     if poll.closed or (poll.closes_at and poll.closes_at < utcnow()):
@@ -316,9 +327,7 @@ async def vote_poll(
 
 
 @router.post("/messages/{message_id}/poll/close", response_model=MessageOut)
-async def close_poll(
-    message_id: str, auth: AuthDep, db: DbDep, redis: RedisDep
-) -> MessageOut:
+async def close_poll(message_id: str, auth: AuthDep, db: DbDep, redis: RedisDep) -> MessageOut:
     msg = await db.get(Message, message_id)
     if not msg:
         raise NotFoundError("Message not found")
@@ -347,9 +356,7 @@ async def close_poll(
 async def list_threads(
     channel_id: str, auth: AuthDep, db: DbDep, redis: RedisDep
 ) -> list[ThreadOut]:
-    await resolve_channel_or_dm_access(
-        db, redis, channel_id, auth.user.id, Permission.VIEW_CHANNEL
-    )
+    await resolve_channel_or_dm_access(db, redis, channel_id, auth.user.id, Permission.VIEW_CHANNEL)
     rows = list(
         await db.scalars(
             select(Thread)
@@ -360,7 +367,9 @@ async def list_threads(
     return [serialize_thread(t) for t in rows]
 
 
-@router.post("/channels/{channel_id}/threads", response_model=ThreadOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/channels/{channel_id}/threads", response_model=ThreadOut, status_code=status.HTTP_201_CREATED
+)
 async def create_thread(
     channel_id: str,
     body: CreateThreadRequest,
@@ -440,9 +449,7 @@ async def update_thread(
 @router.get("/bookmarks", response_model=list[MessageOut])
 async def list_bookmarks(auth: AuthDep, db: DbDep) -> list[MessageOut]:
     msg_ids = list(
-        await db.scalars(
-            select(Bookmark.message_id).where(Bookmark.user_id == auth.user.id)
-        )
+        await db.scalars(select(Bookmark.message_id).where(Bookmark.user_id == auth.user.id))
     )
     if not msg_ids:
         return []
@@ -487,7 +494,9 @@ async def list_scheduled(
     return [serialize_scheduled(r) for r in rows]
 
 
-@router.post("/scheduled-messages", response_model=ScheduledMessageOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/scheduled-messages", response_model=ScheduledMessageOut, status_code=status.HTTP_201_CREATED
+)
 async def create_scheduled(
     body: CreateScheduledMessageRequest, auth: AuthDep, db: DbDep, redis: RedisDep
 ) -> ScheduledMessageOut:

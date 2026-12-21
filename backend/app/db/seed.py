@@ -30,9 +30,23 @@ from app.db.models import (
 from app.db.session import AsyncSessionLocal, close_resources
 
 SEED_USERS = [
-    ("u_aarav", "aarav", "Aarav Mehta", "aarav@closestream.app", "amber", "Hosting Friday sci-fi night"),
+    (
+        "u_aarav",
+        "aarav",
+        "Aarav Mehta",
+        "aarav@closestream.app",
+        "amber",
+        "Hosting Friday sci-fi night",
+    ),
     ("u_mia", "mia", "Mia Chen", "mia@closestream.app", "coral", "Making popcorn"),
-    ("u_kenji", "kenji", "Kenji Sato", "kenji@closestream.app", "magenta", "Queueing synthwave soundtracks"),
+    (
+        "u_kenji",
+        "kenji",
+        "Kenji Sato",
+        "kenji@closestream.app",
+        "magenta",
+        "Queueing synthwave soundtracks",
+    ),
     ("u_zoe", "zoe", "Zoe Alvarez", "zoe@closestream.app", "cream", "In the screening lounge"),
 ]
 
@@ -154,8 +168,12 @@ async def seed() -> None:
 
             db.add_all(
                 [
-                    Category(id="cat_wc_text", server_id="srv_weekend", name="Text Channels", position=0),
-                    Category(id="cat_wc_voice", server_id="srv_weekend", name="Voice Rooms", position=1),
+                    Category(
+                        id="cat_wc_text", server_id="srv_weekend", name="Text Channels", position=0
+                    ),
+                    Category(
+                        id="cat_wc_voice", server_id="srv_weekend", name="Voice Rooms", position=1
+                    ),
                 ]
             )
 
@@ -226,13 +244,28 @@ async def seed() -> None:
             db.add_all(
                 [
                     SoundboardClip(
-                        id="sb_wc_popcorn", server_id="srv_weekend", name="Popcorn", emoji="🍿", cue_id="popcorn", uploaded_by="u_aarav"
+                        id="sb_wc_popcorn",
+                        server_id="srv_weekend",
+                        name="Popcorn",
+                        emoji="🍿",
+                        cue_id="popcorn",
+                        uploaded_by="u_aarav",
                     ),
                     SoundboardClip(
-                        id="sb_wc_applause", server_id="srv_weekend", name="Applause", emoji="👏", cue_id="applause", uploaded_by="u_mia"
+                        id="sb_wc_applause",
+                        server_id="srv_weekend",
+                        name="Applause",
+                        emoji="👏",
+                        cue_id="applause",
+                        uploaded_by="u_mia",
                     ),
                     SoundboardClip(
-                        id="sb_wc_rimshot", server_id="srv_weekend", name="Rimshot", emoji="🥁", cue_id="rimshot", uploaded_by="u_kenji"
+                        id="sb_wc_rimshot",
+                        server_id="srv_weekend",
+                        name="Rimshot",
+                        emoji="🥁",
+                        cue_id="rimshot",
+                        uploaded_by="u_kenji",
                     ),
                 ]
             )
@@ -243,13 +276,18 @@ async def seed() -> None:
                         id="01JSEED0000000000000000001",
                         channel_id="ch_wc_general",
                         author_id="u_aarav",
-                        content="Welcome to Weekend Crew! Grab a seat in Voice Lounge whenever you're ready.",
+                        content=(
+                            "Welcome to Weekend Crew! Grab a seat in Voice Lounge "
+                            "whenever you're ready."
+                        ),
                     ),
                     Message(
                         id="01JSEED0000000000000000002",
                         channel_id="ch_wc_movie",
                         author_id="u_mia",
-                        content="Friday screening starts at 9pm — drop your top picks in the queue!",
+                        content=(
+                            "Friday screening starts at 9pm — drop your top picks in the queue!"
+                        ),
                     ),
                     Message(
                         id="01JSEED0000000000000000003",

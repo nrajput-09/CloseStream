@@ -178,7 +178,9 @@ async def login_user(
     ip_address: str | None,
 ) -> tuple[AuthResponse, str | None]:
     clean_email = email.strip().lower()
-    user = await db.scalar(select(User).where(User.email == clean_email, User.is_deleted.is_(False)))
+    user = await db.scalar(
+        select(User).where(User.email == clean_email, User.is_deleted.is_(False))
+    )
 
     if user is None:
         # Constant-time dummy verify prevents email enumeration via timing
@@ -235,7 +237,9 @@ async def verify_2fa_login(
 
     if redis is not None:
         pending_hash = await redis.get(f"2fa:pending:{user_id}")
-        if not pending_hash or not constant_time_equals(str(pending_hash), hash_token(pending_token)):
+        if not pending_hash or not constant_time_equals(
+            str(pending_hash), hash_token(pending_token)
+        ):
             raise UnauthorizedError("Two-factor challenge expired; sign in again")
     elif settings.is_production:
         raise UnauthorizedError("Two-factor verification temporarily unavailable")
@@ -284,12 +288,12 @@ async def verify_2fa_login(
     return AuthResponse(access_token=access_token, user=user_out), raw_refresh
 
 
-async def setup_2fa(
-    db: AsyncSession, settings: Settings, user: User
-) -> TwoFactorSetupResponse:
+async def setup_2fa(db: AsyncSession, settings: Settings, user: User) -> TwoFactorSetupResponse:
     existing = await db.get(TotpSecret, user.id)
     if existing and existing.enabled:
-        raise ConflictError("Two-factor authentication is already enabled. Disable it first with re-authentication.")
+        raise ConflictError(
+            "Two-factor authentication is already enabled. Disable it first with re-authentication."
+        )
 
     secret = pyotp.random_base32()
     enc = encrypt_secret(secret, settings)
@@ -314,9 +318,7 @@ async def setup_2fa(
     return TwoFactorSetupResponse(secret=secret, otpauth_uri=uri, recovery_codes=plain_codes)
 
 
-async def enable_2fa(
-    db: AsyncSession, settings: Settings, user: User, code: str
-) -> list[str]:
+async def enable_2fa(db: AsyncSession, settings: Settings, user: User, code: str) -> list[str]:
     totp_row = await db.get(TotpSecret, user.id)
     if not totp_row:
         raise BadRequestError("Start 2FA setup first")
@@ -474,11 +476,11 @@ async def list_user_sessions(
     ]
 
 
-async def create_password_reset(
-    db: AsyncSession, settings: Settings, email: str
-) -> str | None:
+async def create_password_reset(db: AsyncSession, settings: Settings, email: str) -> str | None:
     clean_email = email.strip().lower()
-    user = await db.scalar(select(User).where(User.email == clean_email, User.is_deleted.is_(False)))
+    user = await db.scalar(
+        select(User).where(User.email == clean_email, User.is_deleted.is_(False))
+    )
     if not user:
         # Constant-time jitter
         _ = hashlib.sha256(secrets.token_bytes(16)).hexdigest()

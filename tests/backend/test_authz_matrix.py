@@ -131,13 +131,19 @@ async def test_role_hierarchy_and_override_escalation_blocked(client: httpx.Asyn
     )
     code = inv.json()["code"]
     assert (await client.post(f"/servers/join/{code}", headers=mod["headers"])).status_code == 200
-    assert (await client.post(f"/servers/join/{code}", headers=member["headers"])).status_code == 200
+    assert (
+        await client.post(f"/servers/join/{code}", headers=member["headers"])
+    ).status_code == 200
 
     # Owner creates a MANAGE_ROLES + MANAGE_CHANNELS role (NOT ADMINISTRATOR)
     mod_role = await client.post(
         f"/servers/{srv['id']}/roles",
         headers=owner["headers"],
-        json={"name": "Helper", "color": "#FFB347", "permissions": (1 << 2) | (1 << 3) | (1 << 4) | (1 << 5)},
+        json={
+            "name": "Helper",
+            "color": "#FFB347",
+            "permissions": (1 << 2) | (1 << 3) | (1 << 4) | (1 << 5),
+        },
     )
     assert mod_role.status_code == 201
     admin_role = await client.post(
@@ -169,16 +175,12 @@ async def test_role_hierarchy_and_override_escalation_blocked(client: httpx.Asyn
         json={"overrides": [{"roleId": mod_role.json()["id"], "allow": 0, "deny": 0}]},
     )
     assert allowed.status_code == 200
-    
+
     # Helper tries to grant ADMINISTRATOR via channel permission override -> blocked
     ov_esc = await client.put(
         f"/channels/{ch['id']}/overrides",
         headers=mod["headers"],
-        json={
-            "overrides": [
-                {"roleId": mod_role.json()["id"], "allow": 1 << 0, "deny": 0}
-            ]
-        },
+        json={"overrides": [{"roleId": mod_role.json()["id"], "allow": 1 << 0, "deny": 0}]},
     )
     assert ov_esc.status_code == 403
 
@@ -191,12 +193,18 @@ async def test_role_hierarchy_and_override_escalation_blocked(client: httpx.Asyn
     assert onb.status_code in (400, 403)
 
     # Regular member cannot read automod config or webhooks
-    assert (await client.get(f"/servers/{srv['id']}/automod", headers=member["headers"])).status_code == 403
-    assert (await client.get(f"/servers/{srv['id']}/webhooks", headers=member["headers"])).status_code == 403
+    assert (
+        await client.get(f"/servers/{srv['id']}/automod", headers=member["headers"])
+    ).status_code == 403
+    assert (
+        await client.get(f"/servers/{srv['id']}/webhooks", headers=member["headers"])
+    ).status_code == 403
 
 
 @pytest.mark.asyncio
-async def test_block_prevents_dm_and_cannot_be_removed_by_blocked_user(client: httpx.AsyncClient) -> None:
+async def test_block_prevents_dm_and_cannot_be_removed_by_blocked_user(
+    client: httpx.AsyncClient,
+) -> None:
     alice = await register_user(client, prefix="blk_alice")
     bob = await register_user(client, prefix="blk_bob")
 

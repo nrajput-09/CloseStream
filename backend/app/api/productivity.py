@@ -31,7 +31,6 @@ from app.schemas.moderation import (
 )
 from app.services.message_service import create_message_record
 from app.services.permissions import (
-    require_server_member,
     require_server_permission,
     resolve_channel_or_dm_access,
 )
@@ -85,9 +84,7 @@ async def metrics(request: Request, settings: SettingsDep) -> Response:
 async def get_channel_note(
     channel_id: str, auth: AuthDep, db: DbDep, redis: RedisDep
 ) -> ChannelNoteOut:
-    await resolve_channel_or_dm_access(
-        db, redis, channel_id, auth.user.id, Permission.VIEW_CHANNEL
-    )
+    await resolve_channel_or_dm_access(db, redis, channel_id, auth.user.id, Permission.VIEW_CHANNEL)
     note = await db.get(ChannelNote, channel_id)
     if note is None:
         return ChannelNoteOut(
@@ -149,13 +146,15 @@ async def _list_todos_serialized(db: DbDep, channel_id: str) -> list[ChannelTodo
 async def list_todos(
     channel_id: str, auth: AuthDep, db: DbDep, redis: RedisDep
 ) -> list[ChannelTodoOut]:
-    await resolve_channel_or_dm_access(
-        db, redis, channel_id, auth.user.id, Permission.VIEW_CHANNEL
-    )
+    await resolve_channel_or_dm_access(db, redis, channel_id, auth.user.id, Permission.VIEW_CHANNEL)
     return await _list_todos_serialized(db, channel_id)
 
 
-@router.post("/channels/{channel_id}/todos", response_model=list[ChannelTodoOut], status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/channels/{channel_id}/todos",
+    response_model=list[ChannelTodoOut],
+    status_code=status.HTTP_201_CREATED,
+)
 async def add_todo(
     channel_id: str,
     body: AddChannelTodoRequest,
@@ -233,16 +232,18 @@ async def delete_todo(
 async def list_webhooks(
     server_id: str, auth: AuthDep, db: DbDep, redis: RedisDep
 ) -> list[ChannelWebhookOut]:
-    await require_server_permission(
-        db, redis, server_id, auth.user.id, Permission.MANAGE_SERVER
-    )
+    await require_server_permission(db, redis, server_id, auth.user.id, Permission.MANAGE_SERVER)
     rows = list(
         await db.scalars(select(ChannelWebhook).where(ChannelWebhook.server_id == server_id))
     )
     return [serialize_webhook(w) for w in rows]
 
 
-@router.post("/servers/{server_id}/webhooks", response_model=ChannelWebhookOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/servers/{server_id}/webhooks",
+    response_model=ChannelWebhookOut,
+    status_code=status.HTTP_201_CREATED,
+)
 async def create_webhook(
     server_id: str,
     body: CreateWebhookRequest,
@@ -281,21 +282,19 @@ async def create_webhook(
 
 
 @router.delete("/webhooks/{webhook_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_webhook(
-    webhook_id: str, auth: AuthDep, db: DbDep, redis: RedisDep
-) -> Response:
+async def delete_webhook(webhook_id: str, auth: AuthDep, db: DbDep, redis: RedisDep) -> Response:
     wh = await db.get(ChannelWebhook, webhook_id)
     if not wh:
         raise NotFoundError("Webhook not found")
-    await require_server_permission(
-        db, redis, wh.server_id, auth.user.id, Permission.MANAGE_SERVER
-    )
+    await require_server_permission(db, redis, wh.server_id, auth.user.id, Permission.MANAGE_SERVER)
     await db.delete(wh)
     await db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/webhooks/{channel_id}/trigger", response_model=MessageOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/webhooks/{channel_id}/trigger", response_model=MessageOut, status_code=status.HTTP_201_CREATED
+)
 async def trigger_webhook_authenticated(
     channel_id: str,
     body: TriggerWebhookRequest,
@@ -321,12 +320,18 @@ async def trigger_webhook_authenticated(
     await db.commit()
     out = await serialize_message(db, msg)
     await bus.publish_channel(
-        channel_id, "message.create", {"channelId": channel_id, "message": out.model_dump(by_alias=True)}
+        channel_id,
+        "message.create",
+        {"channelId": channel_id, "message": out.model_dump(by_alias=True)},
     )
     return out
 
 
-@router.post("/webhooks/{webhook_id}/{token}/trigger", response_model=MessageOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/webhooks/{webhook_id}/{token}/trigger",
+    response_model=MessageOut,
+    status_code=status.HTTP_201_CREATED,
+)
 async def trigger_webhook_by_secret(
     webhook_id: str,
     token: str,

@@ -34,11 +34,11 @@ test.describe('CloseStream Core Flow', () => {
     if (await weekendCrew.isVisible({ timeout: 3_000 }).catch(() => false)) {
       await weekendCrew.click();
     } else {
-      const createServerBtn = page.getByRole('button', { name: /Create server/i }).first();
+      const createServerBtn = page.getByRole('button', { name: /Create or join a server/i }).first();
       await expect(createServerBtn).toBeVisible({ timeout: 10_000 });
       await createServerBtn.click();
-      await page.locator('input[placeholder*="Crew"], input[placeholder*="server"], input[type="text"]').first().fill(`E2E Lounge ${suffix}`);
-      await page.getByRole('button', { name: /^Create$/i }).first().click();
+      await page.locator('#crew-name').fill(`E2E Lounge ${suffix}`);
+      await page.getByRole('button', { name: /^Create Crew$/i }).last().click();
     }
 
     const composer = page.locator('textarea[placeholder*="Message #general"]').first();

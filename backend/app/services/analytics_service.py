@@ -21,16 +21,16 @@ from app.schemas.moderation import (
 )
 
 
-async def build_server_analytics(
-    db: AsyncSession, server_id: str
-) -> ServerAnalyticsSnapshotOut:
+async def build_server_analytics(db: AsyncSession, server_id: str) -> ServerAnalyticsSnapshotOut:
     channels = list(await db.scalars(select(Channel).where(Channel.server_id == server_id)))
     channel_ids = [c.id for c in channels]
     channel_names = {c.id: c.name for c in channels}
 
     member_count = int(
         await db.scalar(
-            select(func.count()).select_from(ServerMember).where(ServerMember.server_id == server_id)
+            select(func.count())
+            .select_from(ServerMember)
+            .where(ServerMember.server_id == server_id)
         )
         or 0
     )
@@ -66,7 +66,8 @@ async def build_server_analytics(
                 select(func.date_trunc("day", Message.created_at).label("d"), func.count())
                 .where(
                     Message.channel_id.in_(channel_ids),
-                    Message.created_at >= seven_days_ago.replace(hour=0, minute=0, second=0, microsecond=0),
+                    Message.created_at
+                    >= seven_days_ago.replace(hour=0, minute=0, second=0, microsecond=0),
                 )
                 .group_by("d")
             )
@@ -75,7 +76,9 @@ async def build_server_analytics(
         for i in range(6, -1, -1):
             dt = now - timedelta(days=i)
             key = dt.strftime("%Y-%m-%d")
-            messages_per_day.append(DailyMessageCount(day=dt.strftime("%a"), count=day_map.get(key, 0)))
+            messages_per_day.append(
+                DailyMessageCount(day=dt.strftime("%a"), count=day_map.get(key, 0))
+            )
 
         # Hourly buckets
         hour_rows = (

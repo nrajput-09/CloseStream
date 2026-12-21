@@ -46,9 +46,7 @@ router = APIRouter(tags=["servers"])
 @router.get("/servers", response_model=list[ServerOut])
 async def list_servers(auth: AuthDep, db: DbDep) -> list[ServerOut]:
     server_ids = list(
-        await db.scalars(
-            select(ServerMember.server_id).where(ServerMember.user_id == auth.user.id)
-        )
+        await db.scalars(select(ServerMember.server_id).where(ServerMember.user_id == auth.user.id))
     )
     if not server_ids:
         return []
@@ -197,7 +195,9 @@ async def delete_server(server_id: str, auth: AuthDep, db: DbDep, redis: RedisDe
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/servers/{server_id}/invites", response_model=InviteOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/servers/{server_id}/invites", response_model=InviteOut, status_code=status.HTTP_201_CREATED
+)
 async def create_invite(
     server_id: str, body: CreateInviteRequest, auth: AuthDep, db: DbDep, redis: RedisDep
 ) -> InviteOut:
@@ -244,7 +244,9 @@ async def remove_member(
 ) -> Response:
     server, _ = await require_server_member(db, server_id, auth.user.id)
     if user_id == server.owner_id:
-        raise ForbiddenError("The server owner cannot be removed or leave without transferring ownership")
+        raise ForbiddenError(
+            "The server owner cannot be removed or leave without transferring ownership"
+        )
 
     if user_id != auth.user.id:
         # Must hold MODERATE_MEMBERS or MANAGE_SERVER and outrank target
@@ -267,21 +269,19 @@ async def remove_member(
         raise NotFoundError("Member not found")
 
     await db.execute(
-        delete(MemberRole).where(
-            MemberRole.server_id == server_id, MemberRole.user_id == user_id
-        )
+        delete(MemberRole).where(MemberRole.server_id == server_id, MemberRole.user_id == user_id)
     )
     await db.delete(member)
     action = "member.leave" if user_id == auth.user.id else "member.kick"
-    await record_audit(db, server.id, auth.user.id, action, f"{action}: {user_id}", target_id=user_id)
+    await record_audit(
+        db, server.id, auth.user.id, action, f"{action}: {user_id}", target_id=user_id
+    )
     await db.commit()
     await invalidate_server_permissions(redis, server_id)
     from app.db.models import Channel
     from app.realtime.manager import manager
 
-    srv_channels = set(
-        await db.scalars(select(Channel.id).where(Channel.server_id == server_id))
-    )
+    srv_channels = set(await db.scalars(select(Channel.id).where(Channel.server_id == server_id)))
     manager.evict_user_from_server(user_id, server_id, srv_channels)
     await bus.publish_server(server.id, "server.sync", {"serverId": server.id})
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -298,7 +298,11 @@ async def set_nickname(
     return await serialize_server(db, server)
 
 
-@router.post("/servers/{server_id}/emojis", response_model=CustomEmojiOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/servers/{server_id}/emojis",
+    response_model=CustomEmojiOut,
+    status_code=status.HTTP_201_CREATED,
+)
 async def add_emoji(
     server_id: str, body: CreateEmojiRequest, auth: AuthDep, db: DbDep, redis: RedisDep
 ) -> CustomEmojiOut:

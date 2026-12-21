@@ -75,7 +75,6 @@ from app.schemas.servers import (
 )
 from app.schemas.social import (
     DMConversationOut,
-    EventSourceType,
     RSVPStatus,
     SavedRecordingOut,
     ServerEventOut,
@@ -92,9 +91,7 @@ def _iso(dt: datetime | None) -> str | None:
 
 async def serialize_user(db: AsyncSession, user: User) -> UserOut:
     profile = await db.get(UserProfile, user.id)
-    badges = list(
-        await db.scalars(select(UserBadge.badge_id).where(UserBadge.user_id == user.id))
-    )
+    badges = list(await db.scalars(select(UserBadge.badge_id).where(UserBadge.user_id == user.id)))
     xp_rows = list(await db.scalars(select(ServerXp).where(ServerXp.user_id == user.id)))
     return UserOut(
         id=user.id,
@@ -175,9 +172,7 @@ def serialize_role(role: Role) -> RoleOut:
     )
 
 
-def serialize_channel(
-    channel: Channel, overrides: list[ChannelPermissionOverride]
-) -> ChannelOut:
+def serialize_channel(channel: Channel, overrides: list[ChannelPermissionOverride]) -> ChannelOut:
     ctype: ChannelType = channel.type  # type: ignore[assignment]
     return ChannelOut(
         id=channel.id,
@@ -448,7 +443,9 @@ async def serialize_dm(db: AsyncSession, dm: DMConversation) -> DMConversationOu
     )
 
 
-async def serialize_events_bulk(db: AsyncSession, events: list[ServerEvent]) -> list[ServerEventOut]:
+async def serialize_events_bulk(
+    db: AsyncSession, events: list[ServerEvent]
+) -> list[ServerEventOut]:
     if not events:
         return []
     event_ids = [e.id for e in events]

@@ -6,7 +6,9 @@ from httpx import AsyncClient
 pytestmark = pytest.mark.asyncio
 
 
-async def _register(client: AsyncClient, username: str, email: str, password: str = "StrongPass#2026") -> dict[str, object]:
+async def _register(
+    client: AsyncClient, username: str, email: str, password: str = "StrongPass#2026"
+) -> dict[str, object]:
     resp = await client.post(
         "/auth/register",
         json={
@@ -71,11 +73,17 @@ async def test_server_isolation_and_todo_delete_returns_200(client: AsyncClient)
     text_ch = next(c for c in srv["channels"] if c["type"] == "text")
 
     # Non-member cannot read messages or analytics
-    assert (await client.get(f"/channels/{text_ch['id']}/messages", headers=outsider_hdr)).status_code == 403
-    assert (await client.get(f"/servers/{srv['id']}/analytics", headers=outsider_hdr)).status_code == 403
+    assert (
+        await client.get(f"/channels/{text_ch['id']}/messages", headers=outsider_hdr)
+    ).status_code == 403
+    assert (
+        await client.get(f"/servers/{srv['id']}/analytics", headers=outsider_hdr)
+    ).status_code == 403
 
     # Todo lifecycle — DELETE returns 200 with updated list per DECISIONS.md
-    add_todo = await client.post(f"/channels/{text_ch['id']}/todos", json={"text": "Buy popcorn"}, headers=owner_hdr)
+    add_todo = await client.post(
+        f"/channels/{text_ch['id']}/todos", json={"text": "Buy popcorn"}, headers=owner_hdr
+    )
     assert add_todo.status_code == 201
     todo_id = add_todo.json()[0]["id"]
     del_todo = await client.delete(f"/channels/{text_ch['id']}/todos/{todo_id}", headers=owner_hdr)

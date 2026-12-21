@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import secrets
 
 from fastapi import APIRouter, Request, Response, status
@@ -119,7 +120,9 @@ async def login(
 ) -> AuthResponse:
     ip = client_ip(request)
     await enforce_rate_limit(redis, f"rl:login:{ip}", limit=20, window_sec=300)
-    await enforce_rate_limit(redis, f"rl:login_email:{body.email.lower()}", limit=10, window_sec=300)
+    await enforce_rate_limit(
+        redis, f"rl:login_email:{body.email.lower()}", limit=10, window_sec=300
+    )
     auth_resp, raw_refresh = await auth_service.login_user(
         db,
         redis,
@@ -203,8 +206,14 @@ async def disable_2fa(
     await enforce_rate_limit(redis, f"rl:2fa_disable:{auth.user.id}", limit=10, window_sec=300)
     row = await db.get(TotpSecret, auth.user.id)
     if row and row.enabled:
-        from app.core.security import decrypt_secret, hash_token, normalize_recovery_code, verify_password
         import pyotp
+
+        from app.core.security import (
+            decrypt_secret,
+            hash_token,
+            normalize_recovery_code,
+            verify_password,
+        )
 
         verified = False
         if body.password and verify_password(body.password, auth.user.password_hash):
@@ -212,7 +221,11 @@ async def disable_2fa(
         elif body.code:
             clean = normalize_recovery_code(body.code)
             secret = decrypt_secret(row.encrypted_secret, settings)
-            if clean.isdigit() and len(clean) == 6 and pyotp.TOTP(secret).verify(clean, valid_window=1):
+            if (
+                clean.isdigit()
+                and len(clean) == 6
+                and pyotp.TOTP(secret).verify(clean, valid_window=1)
+            ):
                 verified = True
             else:
                 rec = await db.scalar(
@@ -230,7 +243,9 @@ async def disable_2fa(
             raise UnauthorizedError("Current password or valid 2FA code is required to disable 2FA")
     if row:
         await db.delete(row)
-    old_codes = list(await db.scalars(select(RecoveryCode).where(RecoveryCode.user_id == auth.user.id)))
+    old_codes = list(
+        await db.scalars(select(RecoveryCode).where(RecoveryCode.user_id == auth.user.id))
+    )
     for rc in old_codes:
         await db.delete(rc)
     await db.commit()
@@ -293,9 +308,7 @@ async def logout(
         rt = await db.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_token(raw)))
         if rt:
             await db.execute(
-                update(Session)
-                .where(Session.family_id == rt.family_id)
-                .values(revoked_at=now)
+                update(Session).where(Session.family_id == rt.family_id).values(revoked_at=now)
             )
             await db.execute(
                 update(RefreshToken)
@@ -313,7 +326,7 @@ async def logout(
 
         raw_access = auth_header[7:].strip()
         if raw_access:
-            try:
+            with contextlib.suppress(Exception):
                 claims = decode_access_token(raw_access, settings)
                 bearer_sid = str(claims.get("sid", ""))
                 if bearer_sid:
@@ -324,14 +337,14 @@ async def logout(
                     )
                     await db.execute(
                         update(RefreshToken)
-                        .where(RefreshToken.session_id == bearer_sid, RefreshToken.revoked_at.is_(None))
+                        .where(
+                            RefreshToken.session_id == bearer_sid, RefreshToken.revoked_at.is_(None)
+                        )
                         .values(revoked_at=now)
                     )
                     if redis is not None:
                         await redis.set(f"session:revoked:{bearer_sid}", "1", ex=3600)
                     revoked_any = True
-            except Exception:
-                pass
 
     if revoked_any:
         await db.commit()

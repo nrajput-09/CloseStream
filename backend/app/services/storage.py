@@ -33,7 +33,18 @@ ALLOWED_UPLOAD_MIME_PREFIXES = (
 )
 
 FORBIDDEN_EXTENSIONS = {
-    ".exe", ".dll", ".bat", ".cmd", ".sh", ".ps1", ".js", ".mjs", ".html", ".htm", ".svg", ".php",
+    ".exe",
+    ".dll",
+    ".bat",
+    ".cmd",
+    ".sh",
+    ".ps1",
+    ".js",
+    ".mjs",
+    ".html",
+    ".htm",
+    ".svg",
+    ".php",
 }
 
 _SAFE_NAME_RE = re.compile(r"[^a-zA-Z0-9._-]+")
@@ -99,7 +110,7 @@ def strip_image_exif(data: bytes, mime_type: str) -> bytes:
             img.save(out, format=fmt)
             return out.getvalue()
     except Exception:
-        raise BadRequestError("Invalid image payload")
+        raise BadRequestError("Invalid image payload") from None
 
 
 async def check_storage_quotas(
@@ -112,9 +123,8 @@ async def check_storage_quotas(
     if incoming_bytes <= 0:
         raise BadRequestError("File size must be positive")
     if incoming_bytes > settings.max_upload_size_bytes:
-        raise PayloadTooLargeError(
-            f"File exceeds maximum allowed size of {settings.max_upload_size_bytes // (1024 * 1024)} MB"
-        )
+        max_mb = settings.max_upload_size_bytes // (1024 * 1024)
+        raise PayloadTooLargeError(f"File exceeds maximum allowed size of {max_mb} MB")
 
     user_used = await db.scalar(
         select(func.coalesce(func.sum(SharedFile.size_bytes), 0)).where(
@@ -147,8 +157,12 @@ class ObjectStorage:
         if self._settings.s3_public_base_url:
             return f"{self._settings.s3_public_base_url.rstrip('/')}/{object_key}"
         if self._settings.s3_endpoint_url:
-            return f"{self._settings.s3_endpoint_url.rstrip('/')}/{self._settings.s3_bucket}/{object_key}"
-        return f"https://{self._settings.s3_bucket}.s3.{self._settings.s3_region}.amazonaws.com/{object_key}"
+            base = self._settings.s3_endpoint_url.rstrip("/")
+            return f"{base}/{self._settings.s3_bucket}/{object_key}"
+        return (
+            f"https://{self._settings.s3_bucket}.s3.{self._settings.s3_region}"
+            f".amazonaws.com/{object_key}"
+        )
 
     async def presign_put(
         self,
@@ -197,7 +211,10 @@ class ObjectStorage:
                 if sniffed is None or sniffed.split("/")[0] != expected_mime.split("/")[0]:
                     await s3.delete_object(Bucket=self._settings.s3_bucket, Key=object_key)
                     raise BadRequestError("Uploaded file content does not match declared MIME type")
-            if expected_mime in {"image/jpeg", "image/png", "image/webp"} and size <= 25 * 1024 * 1024:
+            if (
+                expected_mime in {"image/jpeg", "image/png", "image/webp"}
+                and size <= 25 * 1024 * 1024
+            ):
                 obj = await s3.get_object(Bucket=self._settings.s3_bucket, Key=object_key)
                 raw = await obj["Body"].read()
                 cleaned = strip_image_exif(raw, expected_mime)

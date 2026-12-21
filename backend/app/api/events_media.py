@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 from datetime import datetime
 
 from fastapi import APIRouter, Query, Response, status
@@ -62,7 +63,11 @@ async def list_soundboard(server_id: str, auth: AuthDep, db: DbDep) -> list[Soun
     return [serialize_soundboard(r) for r in rows]
 
 
-@router.post("/servers/{server_id}/soundboard", response_model=SoundboardClipOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/servers/{server_id}/soundboard",
+    response_model=SoundboardClipOut,
+    status_code=status.HTTP_201_CREATED,
+)
 async def add_soundboard_clip(
     server_id: str,
     body: CreateSoundboardClipRequest,
@@ -78,9 +83,17 @@ async def add_soundboard_clip(
         cleaned = audio_url.strip()
         if cleaned.startswith("data:"):
             if not cleaned.lower().startswith(
-                ("data:audio/mpeg", "data:audio/ogg", "data:audio/wav", "data:audio/webm", "data:audio/mp4")
+                (
+                    "data:audio/mpeg",
+                    "data:audio/ogg",
+                    "data:audio/wav",
+                    "data:audio/webm",
+                    "data:audio/mp4",
+                )
             ):
-                raise BadRequestError("Soundboard audio data URI must be a supported audio MIME type")
+                raise BadRequestError(
+                    "Soundboard audio data URI must be a supported audio MIME type"
+                )
             audio_url = cleaned
         else:
             audio_url = sanitize_url(cleaned)
@@ -162,7 +175,7 @@ async def create_event(
     try:
         start_at = datetime.fromisoformat(body.start_at.replace("Z", "+00:00"))
     except ValueError:
-        raise BadRequestError("Invalid event startAt timestamp")
+        raise BadRequestError("Invalid event startAt timestamp") from None
     ev = ServerEvent(
         id=new_id("evt"),
         server_id=server.id,
@@ -198,9 +211,7 @@ async def rsvp_event(
 
 
 @router.delete("/events/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_event(
-    event_id: str, auth: AuthDep, db: DbDep, redis: RedisDep
-) -> Response:
+async def delete_event(event_id: str, auth: AuthDep, db: DbDep, redis: RedisDep) -> Response:
     ev = await db.get(ServerEvent, event_id)
     if not ev:
         raise NotFoundError("Event not found")
@@ -293,10 +304,8 @@ async def delete_shared_file(
     await db.delete(item)
     await db.commit()
     if object_key:
-        try:
+        with contextlib.suppress(Exception):
             await ObjectStorage(settings).delete_object(object_key)
-        except Exception:
-            pass
     await bus.publish_channel(channel_id, "vault.sync", {"channelId": channel_id})
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -318,7 +327,9 @@ async def presign_upload(
 
     storage = ObjectStorage(settings)
     object_key = storage.build_object_key(resolved_server_id or auth.user.id, body.filename)
-    upload_url = await storage.presign_put(object_key, clean_mime, body.size_bytes, expires_in_sec=900)
+    upload_url = await storage.presign_put(
+        object_key, clean_mime, body.size_bytes, expires_in_sec=900
+    )
     public_url = storage.public_url_for(object_key)
     file_id = new_id("file")
     db.add(
@@ -359,7 +370,9 @@ async def complete_upload(
     if item.completed:
         return serialize_shared_file(item)
     if item.object_key:
-        verified_size = await ObjectStorage(settings).head_and_verify(item.object_key, item.mime_type)
+        verified_size = await ObjectStorage(settings).head_and_verify(
+            item.object_key, item.mime_type
+        )
         item.size_bytes = verified_size
     item.completed = True
     await db.commit()

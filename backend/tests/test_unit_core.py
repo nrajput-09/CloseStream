@@ -70,11 +70,13 @@ def test_permission_bit_values_match_frontend() -> None:
         | Permission.ATTACH_FILES
         | Permission.SPEAK_IN_STAGE
     )
-    assert DEFAULT_MEMBER_PERMISSIONS == expected_default
+    assert expected_default == DEFAULT_MEMBER_PERMISSIONS
 
 
 def test_channel_overrides_and_admin_bypass() -> None:
-    everyone = RoleSnap(id="r_all", permissions=int(DEFAULT_MEMBER_PERMISSIONS), position=0, is_default=True)
+    everyone = RoleSnap(
+        id="r_all", permissions=int(DEFAULT_MEMBER_PERMISSIONS), position=0, is_default=True
+    )
     mod = RoleSnap(id="r_mod", permissions=int(Permission.ADMINISTRATOR), position=50)
     deny_send = OverrideSnap(role_id="r_all", allow=0, deny=int(Permission.SEND_MESSAGES))
 
@@ -82,7 +84,9 @@ def test_channel_overrides_and_admin_bypass() -> None:
     assert has_permission(member_perms, Permission.VIEW_CHANNEL)
     assert not has_permission(member_perms, Permission.SEND_MESSAGES)
 
-    admin_perms = compute_channel_permissions("u2", "u1", ["r_all", "r_mod"], [everyone, mod], [deny_send])
+    admin_perms = compute_channel_permissions(
+        "u2", "u1", ["r_all", "r_mod"], [everyone, mod], [deny_send]
+    )
     assert has_permission(admin_perms, Permission.SEND_MESSAGES)
 
     base = compute_base_permissions("u2", "u1", [], [everyone])
@@ -176,7 +180,9 @@ def test_watch_party_state_machine_and_host_promotion() -> None:
     ok_denied, _ = apply_watch_transition(initial, "play", actor_user_id="u2", now_ms=now + 1000)
     assert not ok_denied
 
-    ok_play, playing = apply_watch_transition(initial, "play", actor_user_id="u1", now_ms=now + 1000)
+    ok_play, playing = apply_watch_transition(
+        initial, "play", actor_user_id="u1", now_ms=now + 1000
+    )
     assert ok_play and playing["seq"] == 2 and playing["isPlaying"] is True
     assert abs(compute_current_position(playing, now_ms=now + 11000) - 40.0) < 0.01
 

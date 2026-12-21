@@ -11,7 +11,9 @@ from .conftest import create_server_with_channel, register_user
 
 
 def _forge_alg_none_jwt(user_id: str) -> str:
-    header = base64.urlsafe_b64encode(json.dumps({"alg": "none", "typ": "JWT"}).encode()).rstrip(b"=")
+    header = base64.urlsafe_b64encode(json.dumps({"alg": "none", "typ": "JWT"}).encode()).rstrip(
+        b"="
+    )
     payload = base64.urlsafe_b64encode(
         json.dumps({"sub": user_id, "sid": "fake", "exp": int(time.time()) + 3600}).encode()
     ).rstrip(b"=")
@@ -37,7 +39,9 @@ async def test_rejects_tampered_alg_none_and_query_string_tokens(client: httpx.A
 
 
 @pytest.mark.asyncio
-async def test_password_change_revokes_other_sessions_and_logout_invalidates(client: httpx.AsyncClient) -> None:
+async def test_password_change_revokes_other_sessions_and_logout_invalidates(
+    client: httpx.AsyncClient,
+) -> None:
     alice = await register_user(client, prefix="sess", password="OldPassword!2026")
     login2 = await client.post(
         "/auth/login",
@@ -64,7 +68,9 @@ async def test_password_change_revokes_other_sessions_and_logout_invalidates(cli
 
 
 @pytest.mark.asyncio
-async def test_2fa_requires_pending_token_and_disable_requires_reauth(client: httpx.AsyncClient) -> None:
+async def test_2fa_requires_pending_token_and_disable_requires_reauth(
+    client: httpx.AsyncClient,
+) -> None:
     alice = await register_user(client, prefix="tfa", password="TwoFactor!2026")
 
     import pyotp
@@ -106,7 +112,9 @@ async def test_2fa_requires_pending_token_and_disable_requires_reauth(client: ht
 
 
 @pytest.mark.asyncio
-async def test_request_id_sanitized_and_account_deletion_scrubs_pii(client: httpx.AsyncClient) -> None:
+async def test_request_id_sanitized_and_account_deletion_scrubs_pii(
+    client: httpx.AsyncClient,
+) -> None:
     res = await client.get("/health", headers={"X-Request-Id": "bad\r\ninjected header value!"})
     assert res.status_code == 200
     assert "\r" not in res.headers["x-request-id"]

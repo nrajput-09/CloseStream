@@ -173,9 +173,7 @@ async def create_invite(
 async def join_server_by_invite(
     db: AsyncSession, redis: Redis | None, code: str, user_id: str
 ) -> Server:
-    invite = await db.scalar(
-        select(Invite).where(Invite.code == code.strip()).with_for_update()
-    )
+    invite = await db.scalar(select(Invite).where(Invite.code == code.strip()).with_for_update())
     if not invite or invite.revoked:
         raise NotFoundError("Invite code not found or revoked")
     if invite.expires_at is not None and invite.expires_at < utcnow():

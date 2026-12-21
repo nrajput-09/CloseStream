@@ -69,7 +69,9 @@ async def enforce_rate_limit(
     limiter = SlidingWindowRateLimiter(redis)
     allowed, retry_after = await limiter.check(key, limit=limit, window_sec=window_sec)
     if not allowed:
-        raise RateLimitError(retry_after_sec=retry_after, detail="Too many requests. Please slow down.")
+        raise RateLimitError(
+            retry_after_sec=retry_after, detail="Too many requests. Please slow down."
+        )
 
 
 async def get_auth_context(
@@ -93,7 +95,7 @@ async def get_auth_context(
     try:
         claims = decode_access_token(raw_token, settings)
     except Exception:
-        raise UnauthorizedError("Invalid or expired access token")
+        raise UnauthorizedError("Invalid or expired access token") from None
 
     user_id = str(claims["sub"])
     session_id = str(claims["sid"])

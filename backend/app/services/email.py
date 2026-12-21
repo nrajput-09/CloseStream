@@ -17,7 +17,9 @@ class EmailSender(Protocol):
 
 class ConsoleEmailSender:
     async def send_password_reset(self, to_email: str, reset_url: str) -> None:
-        logger.info("email_password_reset_queued", recipient=to_email, reset_host=reset_url.split("?")[0])
+        logger.info(
+            "email_password_reset_queued", recipient=to_email, reset_host=reset_url.split("?")[0]
+        )
 
 
 class SmtpEmailSender:

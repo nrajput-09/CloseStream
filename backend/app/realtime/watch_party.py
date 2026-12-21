@@ -40,7 +40,11 @@ def apply_watch_transition(
     now_ms: int | None = None,
 ) -> tuple[bool, dict[str, Any]]:
     """Pure state-machine transition enforcing host controls and monotonic seq."""
-    if state.get("hostOnlyControls", True) and actor_user_id and actor_user_id != state.get("hostUserId"):
+    if (
+        state.get("hostOnlyControls", True)
+        and actor_user_id
+        and actor_user_id != state.get("hostUserId")
+    ):
         return False, state
 
     ts = now_ms if now_ms is not None else _now_ms()
@@ -101,9 +105,7 @@ async def get_watch_state(redis: Redis | None, channel_id: str) -> dict[str, Any
     return state
 
 
-async def save_watch_state(
-    redis: Redis | None, channel_id: str, state: dict[str, Any]
-) -> None:
+async def save_watch_state(redis: Redis | None, channel_id: str, state: dict[str, Any]) -> None:
     if redis is None:
         return
     await redis.set(_key(channel_id), json.dumps(state, default=str), ex=WATCH_TTL_SEC)

@@ -3,7 +3,6 @@ from __future__ import annotations
 import os
 from collections.abc import AsyncIterator
 
-import pytest
 import pytest_asyncio
 from cryptography.fernet import Fernet
 from httpx import ASGITransport, AsyncClient
@@ -12,7 +11,9 @@ from httpx import ASGITransport, AsyncClient
 os.environ.setdefault("ENV", "development")
 os.environ.setdefault("JWT_SECRET", "test-only-jwt-secret-key-at-least-32-chars-long")
 os.environ.setdefault("TOTP_ENCRYPTION_KEY", Fernet.generate_key().decode())
-os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://closestream:test@localhost:5432/closestream_test")
+os.environ.setdefault(
+    "DATABASE_URL", "postgresql+asyncpg://closestream:test@localhost:5432/closestream_test"
+)
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("COOKIE_SECURE", "false")
 os.environ.setdefault("CORS_ORIGINS", "http://localhost:3000")

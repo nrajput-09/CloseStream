@@ -56,7 +56,9 @@ class SharedFile(Base, TimestampMixin):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     mime_type: Mapped[str] = mapped_column(String(128), nullable=False)
     size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
-    kind: Mapped[str] = mapped_column(String(16), nullable=False)  # video | audio | image | document
+    kind: Mapped[str] = mapped_column(
+        String(16), nullable=False
+    )  # video | audio | image | document
     object_key: Mapped[str | None] = mapped_column(String(512), nullable=True)
     fallback_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     completed: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)

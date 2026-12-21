@@ -24,17 +24,13 @@ async def set_voice_participant(
     await redis.expire(_key(channel_id), VOICE_TTL_SEC)
 
 
-async def remove_voice_participant(
-    redis: Redis | None, channel_id: str, user_id: str
-) -> None:
+async def remove_voice_participant(redis: Redis | None, channel_id: str, user_id: str) -> None:
     if redis is None:
         return
     await redis.hdel(_key(channel_id), user_id)
 
 
-async def list_voice_participants(
-    redis: Redis | None, channel_id: str
-) -> list[dict[str, Any]]:
+async def list_voice_participants(redis: Redis | None, channel_id: str) -> list[dict[str, Any]]:
     if redis is None:
         return []
     raw_map = await redis.hgetall(_key(channel_id))

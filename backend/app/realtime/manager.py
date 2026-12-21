@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -89,9 +90,7 @@ class ConnectionManager:
         conn.dm_ids.add(dm_id)
         self._by_dm[dm_id].add(conn)
 
-    def evict_user_from_server(
-        self, user_id: str, server_id: str, channel_ids: set[str]
-    ) -> None:
+    def evict_user_from_server(self, user_id: str, server_id: str, channel_ids: set[str]) -> None:
         """Immediately remove a kicked or banned user's sockets from server and channel rooms."""
         for conn in list(self._by_user.get(user_id, set())):
             conn.server_ids.discard(server_id)
@@ -155,10 +154,8 @@ class ConnectionManager:
 
     async def close_all(self) -> None:
         for conn in list(self._all):
-            try:
+            with contextlib.suppress(Exception):
                 await conn.websocket.close(code=1001, reason="Server shutting down")
-            except Exception:
-                pass
             self.unregister(conn)
 
 
