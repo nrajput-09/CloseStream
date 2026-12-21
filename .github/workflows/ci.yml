@@ -75,6 +75,10 @@ jobs:
         run: |
           pip install --upgrade pip
           pip install ".[dev]" pip-audit bandit
+      - name: Apply Alembic migrations
+        run: alembic upgrade head
+      - name: Run backend tests + security suite
+        run: pytest tests ../tests/backend --cov=app --cov-report=term-missing
       - name: Ruff lint
         run: ruff check app tests ../tests/backend
       - name: Mypy strict typecheck
@@ -83,10 +87,6 @@ jobs:
         run: pip-audit
       - name: Bandit SAST
         run: bandit -r app -ll
-      - name: Apply Alembic migrations
-        run: alembic upgrade head
-      - name: Run backend tests + security suite
-        run: pytest tests ../tests/backend --cov=app --cov-report=term-missing
 
   security-scanners:
     runs-on: ubuntu-latest
