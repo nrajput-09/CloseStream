@@ -107,7 +107,7 @@ jobs:
             p/typescript
             p/react
       - name: Trivy filesystem & misconfig scan
-        uses: aquasecurity/trivy-action@v0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           severity: HIGH,CRITICAL
@@ -131,7 +131,7 @@ jobs:
           SERVER_PID=$!
           trap "kill $SERVER_PID || true" EXIT
           sleep 3
-          E2E_BASE_URL=http://127.0.0.1:3000 npx playwright test tests/e2e/closestream.spec.ts
+          E2E_BASE_URL=http://127.0.0.1:3000 npx playwright test e2e/closestream.spec.ts
 
   docker-build:
     runs-on: ubuntu-latest
@@ -140,7 +140,7 @@ jobs:
       - name: Build backend image
         run: docker build -t closestream-backend:ci backend
       - name: Trivy container image scan
-        uses: aquasecurity/trivy-action@v0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: closestream-backend:ci
           severity: HIGH,CRITICAL
