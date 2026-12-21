@@ -107,7 +107,7 @@ jobs:
             p/typescript
             p/react
       - name: Trivy filesystem & misconfig scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.28.0
         with:
           scan-type: fs
           severity: HIGH,CRITICAL
@@ -140,7 +140,7 @@ jobs:
       - name: Build backend image
         run: docker build -t closestream-backend:ci backend
       - name: Trivy container image scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.28.0
         with:
           image-ref: closestream-backend:ci
           severity: HIGH,CRITICAL
