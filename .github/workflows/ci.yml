@@ -132,6 +132,12 @@ jobs:
           trap "kill $SERVER_PID || true" EXIT
           sleep 3
           E2E_BASE_URL=http://127.0.0.1:3000 npx playwright test e2e/closestream.spec.ts
+      - name: Upload Playwright failure details
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
 
   docker-build:
     runs-on: ubuntu-latest
