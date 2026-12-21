@@ -78,7 +78,7 @@ jobs:
       - name: Apply Alembic migrations
         run: alembic upgrade head
       - name: Run backend tests + security suite
-        run: pytest tests ../tests/backend --cov=app --cov-report=term-missing
+        run: pytest tests ../tests/backend --cov=app --cov-report=term-missing --import-mode=importlib
       - name: Ruff lint
         run: ruff check app tests ../tests/backend
       - name: Mypy strict typecheck
