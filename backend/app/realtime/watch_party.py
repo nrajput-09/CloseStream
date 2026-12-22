@@ -97,7 +97,9 @@ async def get_watch_state(redis: Redis | None, channel_id: str) -> dict[str, Any
         return None
     state: dict[str, Any] = json.loads(raw)
     if state.get("isPlaying"):
-        state["positionSec"] = compute_current_position(state)
+        now = _now_ms()
+        state["positionSec"] = compute_current_position(state, now)
+        state["updatedAtMs"] = now
     return state
 
 

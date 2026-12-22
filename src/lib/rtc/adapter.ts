@@ -98,6 +98,7 @@ class MeshWebRTCAdapter implements RTCAdapter {
   private localStream: MediaStream | null = null;
   private screenStream: MediaStream | null = null;
   private peers = new Map<string, RTCPeerConnection>();
+  private pendingIce = new Map<string, RTCIceCandidateInit[]>();
   private listeners = new Set<(ev: RTCEvent) => void>();
   private unsubSignal: (() => void) | null = null;
   private unsubJoin: (() => void) | null = null;
@@ -156,6 +157,7 @@ class MeshWebRTCAdapter implements RTCAdapter {
       pc.close();
     }
     this.peers.clear();
+    this.pendingIce.clear();
     this.unsubSignal?.();
     this.unsubJoin?.();
     this.unsubLeave?.();
@@ -183,6 +185,10 @@ class MeshWebRTCAdapter implements RTCAdapter {
           video: deviceId ? { deviceId: { exact: deviceId } } : true,
         });
         this.localStream = stream;
+        for (const [remoteUserId, pc] of this.peers) {
+          for (const track of stream.getTracks()) pc.addTrack(track, stream);
+          void this.initiateOffer(remoteUserId);
+        }
         return null;
       } catch (err) {
         return classifyMediaError(err);
@@ -192,6 +198,11 @@ class MeshWebRTCAdapter implements RTCAdapter {
     const existing = this.localStream.getVideoTracks();
     if (!enabled) {
       existing.forEach((t) => {
+        for (const [remoteUserId, pc] of this.peers) {
+          const sender = pc.getSenders().find((s) => s.track === t);
+          if (sender) pc.removeTrack(sender);
+          void this.initiateOffer(remoteUserId);
+        }
         t.stop();
         this.localStream?.removeTrack(t);
       });
@@ -268,6 +279,13 @@ class MeshWebRTCAdapter implements RTCAdapter {
   }
 
   stopScreenShare(): void {
+    const tracks = this.screenStream?.getTracks() || [];
+    for (const [remoteUserId, pc] of this.peers) {
+      for (const sender of pc.getSenders()) {
+        if (sender.track && tracks.includes(sender.track)) pc.removeTrack(sender);
+      }
+      if (tracks.length) void this.initiateOffer(remoteUserId);
+    }
     this.screenStream?.getTracks().forEach((t) => t.stop());
     this.screenStream = null;
   }
@@ -280,6 +298,11 @@ class MeshWebRTCAdapter implements RTCAdapter {
       const newTrack = fresh.getAudioTracks()[0];
       if (!newTrack) return null;
       if (this.localStream) {
+        const previousTrack = this.localStream.getAudioTracks()[0];
+        for (const pc of this.peers.values()) {
+          const sender = pc.getSenders().find((s) => s.track === previousTrack);
+          if (sender) await sender.replaceTrack(newTrack);
+        }
         this.localStream.getAudioTracks().forEach((t) => {
           t.stop();
           this.localStream?.removeTrack(t);
@@ -328,7 +351,8 @@ class MeshWebRTCAdapter implements RTCAdapter {
     this.unsubJoin = realtime.on('voice.join', async ({ participant }) => {
       if (!this.channelId || !this.userId) return;
       if (participant.channelId !== this.channelId || participant.userId === this.userId) return;
-      if (this.userId < participant.userId) {
+      // The existing participant receives the newcomer event, regardless of ID order.
+      if (!this.peers.has(participant.userId)) {
         await this.initiateOffer(participant.userId);
       }
     });
@@ -339,6 +363,7 @@ class MeshWebRTCAdapter implements RTCAdapter {
       if (pc) {
         pc.close();
         this.peers.delete(userId);
+        this.pendingIce.delete(userId);
       }
       this.emit({ type: 'remote-stream-removed', userId });
     });
@@ -351,6 +376,7 @@ class MeshWebRTCAdapter implements RTCAdapter {
         if (sig.kind === 'offer') {
           const desc = JSON.parse(sig.payload) as RTCSessionDescriptionInit;
           await pc.setRemoteDescription(desc);
+          await this.flushIce(sig.fromUserId, pc);
           const answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
           realtime.send('signal', {
@@ -363,14 +389,22 @@ class MeshWebRTCAdapter implements RTCAdapter {
         } else if (sig.kind === 'answer') {
           const desc = JSON.parse(sig.payload) as RTCSessionDescriptionInit;
           await pc.setRemoteDescription(desc);
+          await this.flushIce(sig.fromUserId, pc);
         } else if (sig.kind === 'ice') {
           const candidate = JSON.parse(sig.payload) as RTCIceCandidateInit;
-          await pc.addIceCandidate(candidate);
+          if (pc.remoteDescription) await pc.addIceCandidate(candidate);
+          else this.pendingIce.set(sig.fromUserId, [...(this.pendingIce.get(sig.fromUserId) || []), candidate]);
         }
       } catch {
         // Ignore transient ICE negotiation errors
       }
     });
+  }
+
+  private async flushIce(userId: string, pc: RTCPeerConnection): Promise<void> {
+    const candidates = this.pendingIce.get(userId) || [];
+    this.pendingIce.delete(userId);
+    for (const candidate of candidates) await pc.addIceCandidate(candidate).catch(() => {});
   }
 
   private ensurePeer(remoteUserId: string): RTCPeerConnection {
@@ -385,6 +419,9 @@ class MeshWebRTCAdapter implements RTCAdapter {
         pc.addTrack(track, this.localStream);
       }
     }
+    if (this.screenStream) {
+      for (const track of this.screenStream.getTracks()) pc.addTrack(track, this.screenStream);
+    }
 
     pc.onicecandidate = (e) => {
       if (e.candidate && this.channelId && this.userId) {
@@ -398,11 +435,22 @@ class MeshWebRTCAdapter implements RTCAdapter {
       }
     };
 
+    const remoteTracks: MediaStreamTrack[] = [];
+    const updateRemoteStream = () => {
+      if (this.peers.get(remoteUserId) !== pc) return;
+      const available = remoteTracks.filter((track) => track.readyState === 'live' && !track.muted);
+      const audio = available.filter((track) => track.kind === 'audio');
+      // Prefer the newest video track (screen share), falling back to camera when it ends.
+      const video = available.filter((track) => track.kind === 'video').at(-1);
+      const stream = new MediaStream(video ? [...audio, video] : audio);
+      this.emit({ type: 'remote-stream', userId: remoteUserId, stream });
+    };
     pc.ontrack = (e) => {
-      const stream = e.streams[0];
-      if (stream) {
-        this.emit({ type: 'remote-stream', userId: remoteUserId, stream });
-      }
+      remoteTracks.push(e.track);
+      e.track.addEventListener('mute', updateRemoteStream);
+      e.track.addEventListener('unmute', updateRemoteStream);
+      e.track.addEventListener('ended', updateRemoteStream);
+      updateRemoteStream();
     };
 
     return pc;

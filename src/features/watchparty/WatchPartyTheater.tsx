@@ -74,6 +74,11 @@ export default function WatchPartyTheater({
     setWatchParty, setLauncherOpen, setLocalDisplaySec, setCaptionsEnabled, addLocalReaction, pushToast,
   });
 
+  // A friend may start the screening while this client has the launcher open.
+  useEffect(() => {
+    if (session) setLauncherOpen(false);
+  }, [session?.id]);
+
   useEffect(() => {
     const mediaEl: HTMLMediaElement | null = session?.mode === 'music' ? audioRef.current : videoRef.current;
     if (mediaEl) { mediaEl.volume = muted ? 0 : volume / 100; mediaEl.playbackRate = playbackRate; }

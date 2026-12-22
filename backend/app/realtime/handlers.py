@@ -53,17 +53,20 @@ _ALLOWED_PARTICIPANT_KEYS = {
     "userId",
     "channelId",
     "micMuted",
+    "muted",
     "deafened",
     "cameraOn",
     "screenSharing",
     "speaking",
     "isSpeaker",
     "handRaised",
+    "raisedHand",
+    "isStageSpeaker",
     "stageRole",
     "joinedAt",
 }
 _ALLOWED_SOUNDBOARD_KEYS = {"clipId", "emoji", "label", "name"}
-_ALLOWED_RECORDING_KEYS = {"recording", "startedAt", "label"}
+_ALLOWED_RECORDING_KEYS = {"recording", "active", "startedAt", "label"}
 
 ws_router = APIRouter()
 
@@ -183,6 +186,10 @@ async def _handle_client_event(
         return
 
     channel_id = str(payload.get("channelId", ""))
+    if not channel_id and event_type in {"voice.join", "voice.state"}:
+        participant = payload.get("participant")
+        if isinstance(participant, dict):
+            channel_id = str(participant.get("channelId", ""))
     if event_type == "dm.read":
         conv_id = str(payload.get("conversationId", ""))
         if conv_id in conn.dm_ids:
@@ -244,6 +251,15 @@ async def _handle_client_event(
             safe_p["userId"] = user_id
             safe_p["channelId"] = channel_id
             await set_voice_participant(redis, channel_id, safe_p)
+            if event_type == "voice.join":
+                for existing in await list_voice_participants(redis, channel_id):
+                    if existing.get("userId") != user_id:
+                        await manager.send_json(conn, {"type": "voice.state", "payload": {"participant": existing}})
+                watch = await get_watch_state(redis, channel_id)
+                if watch:
+                    watch["viewerIds"] = list(dict.fromkeys([*watch.get("viewerIds", []), user_id]))
+                    await save_watch_state(redis, channel_id, watch)
+                    await bus.publish_channel(channel_id, "watch.start", {"channelId": channel_id, "session": watch})
             out_payload = (
                 {"channelId": channel_id, "participant": safe_p}
                 if event_type == "stage.state"
@@ -257,6 +273,15 @@ async def _handle_client_event(
         await bus.publish_channel(
             channel_id, "voice.leave", {"channelId": channel_id, "userId": user_id}
         )
+        watch = await get_watch_state(redis, channel_id)
+        if watch and user_id in watch.get("viewerIds", []):
+            updated = promote_next_host(watch, user_id)
+            if updated.get("viewerIds"):
+                await save_watch_state(redis, channel_id, updated)
+                await bus.publish_channel(channel_id, "watch.start", {"channelId": channel_id, "session": updated})
+            else:
+                await delete_watch_state(redis, channel_id)
+                await bus.publish_channel(channel_id, "watch.stop", {"channelId": channel_id})
         return
 
     if event_type in {"voice.soundboard", "voice.recording"}:
@@ -347,7 +372,8 @@ async def _handle_client_event(
             state["hostUserId"] = user_id
             state["videoUrl"] = clean_url
             state["title"] = sanitize_text(str(state.get("title", "Watch Party")), max_len=200) or "Watch Party"
-            state["viewerIds"] = [user_id]
+            room = await list_voice_participants(redis, channel_id)
+            state["viewerIds"] = list(dict.fromkeys([user_id, *(str(p["userId"]) for p in room if p.get("userId"))]))
             state["seq"] = int((existing or {}).get("seq", 0)) + 1
             state["updatedAtMs"] = int(time.time() * 1000)
             await save_watch_state(redis, channel_id, state)

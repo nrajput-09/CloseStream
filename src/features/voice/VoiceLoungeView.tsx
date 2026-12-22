@@ -135,7 +135,7 @@ export default function VoiceLoungeView({
 
   const renderTile = (vp: VoiceParticipant, allowPromote: boolean) => {
     const isMe = vp.userId === user?.id;
-    const stream = isMe ? (cameraOn && localStream ? localStream : null) : remoteStreams[vp.userId] || null;
+    const stream = isMe ? (screenSharing && screenStream ? screenStream : cameraOn && localStream ? localStream : null) : remoteStreams[vp.userId] || null;
     return (
       <StageParticipantTile
         key={vp.userId} vp={vp} member={users.find((u) => u.id === vp.userId)}

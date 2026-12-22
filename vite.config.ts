@@ -43,7 +43,9 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+          // Fetch the current HTML on every navigation to avoid loading old app bundles after a deploy.
+          globPatterns: ['**/*.{js,css,ico,png,svg,woff2}'],
+          navigateFallback: null,
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,

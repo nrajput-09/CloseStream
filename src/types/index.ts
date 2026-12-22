@@ -535,6 +535,7 @@ export type RealtimeEventMap = {
   'server.sync': { serverId: string };
   'dm.read': { conversationId: string; userId: string; messageId: string };
   'dm.sync': { conversationId: string };
+  'friend.sync': Record<string, never>;
   'audit.create': { serverId: string; entry: AuditLogEntry };
   'notes.update': { channelId: string; note: ChannelNote };
   'todos.update': { channelId: string; todos: ChannelTodo[] };

@@ -85,7 +85,9 @@ export function useVoiceNote({
       file: new File([blob], `voice-note-${duration}s.webm`, { type: blob.type }),
       kind: 'audio',
     });
-    await saveBlobToVault(sharedFile.id, blob);
+    await saveBlobToVault(sharedFile.id, blob).catch((error) => {
+      if (!sharedFile.fallbackUrl) throw error;
+    });
 
     await onSendAttachment({
       id: `att-${Date.now()}`,

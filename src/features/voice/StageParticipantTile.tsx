@@ -62,6 +62,9 @@ export default function StageParticipantTile({
         isSpeaking ? 'speaking-glow border-amber/60' : ''
       }`}
     >
+      {!isMe && stream && stream.getVideoTracks().length === 0 && (
+        <StreamVideo stream={stream} muted={deafened || remoteMutedLocally} volume={vol / 100} className="hidden" />
+      )}
       <div className="absolute top-3 right-3 flex items-center gap-1.5 z-10">
         {!isMe && (
           <button

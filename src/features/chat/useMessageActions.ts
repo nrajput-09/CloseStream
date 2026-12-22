@@ -127,7 +127,9 @@ export function useMessageActions({
         file,
         kind,
       });
-      await saveBlobToVault(sharedFile.id, file);
+      await saveBlobToVault(sharedFile.id, file).catch((error) => {
+        if (!sharedFile.fallbackUrl) throw error;
+      });
       if (canceledUploadIdsRef.current.has(qId)) return;
 
       await qc.invalidateQueries({ queryKey: ['sharedFiles'] });
@@ -145,11 +147,11 @@ export function useMessageActions({
         },
       ]);
       setUploadQueue((prev) => prev.filter((u) => u.id !== qId));
-    } catch {
+    } catch (error) {
       setUploadQueue((prev) =>
         prev.map((u) => (u.id === qId ? { ...u, status: 'error', progress: 0 } : u))
       );
-      pushToast({ title: `Failed to upload ${cleanName}`, tone: 'error' });
+      pushToast({ title: `Failed to upload ${cleanName}`, description: error instanceof Error ? error.message : undefined, tone: 'error' });
     }
   };
 

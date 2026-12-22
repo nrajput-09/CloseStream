@@ -71,6 +71,7 @@ async def join_public_server(
         raise ForbiddenError("This server is invite-only")
     await server_service.ensure_member_joined(db, redis, server, auth.user.id)
     await db.commit()
+    await bus.publish_user(auth.user.id, "server.sync", {"serverId": server.id})
     await bus.publish_server(server.id, "server.sync", {"serverId": server.id})
     return await serialize_server(db, server)
 
@@ -143,6 +144,7 @@ async def create_server(body: CreateServerRequest, auth: AuthDep, db: DbDep) -> 
         is_public=bool(body.is_public),
     )
     await db.commit()
+    await bus.publish_user(auth.user.id, "server.sync", {"serverId": server.id})
     return await serialize_server(db, server)
 
 
@@ -233,6 +235,7 @@ async def revoke_invite(
 async def join_by_code(code: str, auth: AuthDep, db: DbDep, redis: RedisDep) -> ServerOut:
     server = await server_service.join_server_by_invite(db, redis, code, auth.user.id)
     await db.commit()
+    await bus.publish_user(auth.user.id, "server.sync", {"serverId": server.id})
     await bus.publish_server(server.id, "server.sync", {"serverId": server.id})
     return await serialize_server(db, server)
 

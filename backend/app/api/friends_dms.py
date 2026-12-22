@@ -106,6 +106,8 @@ async def send_friend_request(
     )
     db.add(row)
     await db.commit()
+    for uid in (auth.user.id, target.id):
+        await bus.publish_user(uid, "friend.sync", {})
     return FriendRequestOut(
         id=row.id,
         from_user_id=auth.user.id,
@@ -125,6 +127,8 @@ async def accept_friend_request(request_id: str, auth: AuthDep, db: DbDep) -> di
         raise BadRequestError("Friend request is no longer pending")
     row.status = "accepted"
     await db.commit()
+    for uid in (row.user_low_id, row.user_high_id):
+        await bus.publish_user(uid, "friend.sync", {})
     return {"detail": "Friend request accepted"}
 
 
@@ -143,8 +147,11 @@ async def delete_friend_or_request(identifier: str, auth: AuthDep, db: DbDep) ->
         raise NotFoundError("Friend or request not found")
     if row.status == "blocked" and row.initiator_id != uid:
         raise ForbiddenError("Cannot remove another user's block")
+    participants = (row.user_low_id, row.user_high_id)
     await db.delete(row)
     await db.commit()
+    for participant in participants:
+        await bus.publish_user(participant, "friend.sync", {})
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -164,6 +171,8 @@ async def block_user(
         if existing and existing.status == "blocked" and existing.initiator_id == auth.user.id:
             await db.delete(existing)
             await db.commit()
+            for uid in (low, high):
+                await bus.publish_user(uid, "friend.sync", {})
         return BlockUserResponse(blocked=False)
 
     if existing:
@@ -183,6 +192,8 @@ async def block_user(
             )
         )
     await db.commit()
+    for uid in (low, high):
+        await bus.publish_user(uid, "friend.sync", {})
     return BlockUserResponse(blocked=True)
 
 
@@ -238,6 +249,8 @@ async def get_or_create_dm(
     db.add(DMParticipant(conversation_id=dm.id, user_id=auth.user.id))
     db.add(DMParticipant(conversation_id=dm.id, user_id=target.id))
     await db.commit()
+    for uid in (auth.user.id, target.id):
+        await bus.publish_user(uid, "dm.sync", {"conversationId": dm.id})
     return await serialize_dm(db, dm)
 
 
@@ -281,6 +294,8 @@ async def create_group_dm(
     for uid in participants:
         db.add(DMParticipant(conversation_id=dm.id, user_id=uid))
     await db.commit()
+    for uid in participants:
+        await bus.publish_user(uid, "dm.sync", {"conversationId": dm.id})
     return await serialize_dm(db, dm)
 
 
@@ -298,6 +313,7 @@ async def update_group_dm(
     if body.leave:
         await db.delete(me_part)
         await db.commit()
+        await bus.publish_user(auth.user.id, "dm.sync", {"conversationId": dm.id})
         await bus.publish_dm(dm.id, "dm.sync", {"conversationId": dm.id})
         return None
 
@@ -337,6 +353,10 @@ async def update_group_dm(
             await db.delete(target)
 
     await db.commit()
+    if body.add_user_id:
+        await bus.publish_user(body.add_user_id, "dm.sync", {"conversationId": dm.id})
+    if body.remove_user_id:
+        await bus.publish_user(body.remove_user_id, "dm.sync", {"conversationId": dm.id})
     await bus.publish_dm(dm.id, "dm.sync", {"conversationId": dm.id})
     return await serialize_dm(db, dm)
 

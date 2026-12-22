@@ -1,10 +1,11 @@
 import type { SharedFileKind } from '../types';
+import { api } from './api';
 
 const DB_NAME = 'closestream_media_vault_v1';
 const STORE_NAME = 'files';
 const DB_VERSION = 1;
 
-export const MAX_VAULT_FILE_BYTES = 250 * 1024 * 1024; // 250 MB
+export const MAX_VAULT_FILE_BYTES = 50 * 1024 * 1024; // Matches the backend default.
 
 const DANGEROUS_EXTENSIONS = [
   '.exe',
@@ -31,7 +32,7 @@ export function isAllowedUploadFile(file: File): { ok: boolean; reason?: string 
     return { ok: false, reason: 'Executable or active script files cannot be uploaded for safety.' };
   }
   if (file.size > MAX_VAULT_FILE_BYTES) {
-    return { ok: false, reason: `${file.name} exceeds the 250 MB upload limit.` };
+    return { ok: false, reason: `${file.name} exceeds the 50 MB upload limit.` };
   }
   return { ok: true };
 }
@@ -99,15 +100,17 @@ export async function saveBlobToVault(id: string, blob: Blob): Promise<void> {
 export async function getBlobFromVault(id: string): Promise<Blob | null> {
   try {
     const db = await openVaultDb();
-    return await new Promise<Blob | null>((resolve, reject) => {
+    const blob = await new Promise<Blob | null>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readonly');
       const req = tx.objectStore(STORE_NAME).get(id);
       req.onsuccess = () => resolve((req.result as Blob | undefined) || null);
       req.onerror = () => reject(req.error || new Error('Failed to read file'));
     });
+    if (blob) return blob;
   } catch {
-    return null;
+    // IndexedDB is optional. The remote vault is available across browsers.
   }
+  return api.downloadSharedFile(id);
 }
 
 export async function deleteBlobFromVault(id: string): Promise<void> {

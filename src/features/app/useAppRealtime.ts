@@ -24,7 +24,17 @@ export function useAppRealtime(isQuietHours: () => boolean) {
   const setWatchParty = useAppStore((s) => s.setWatchParty);
 
   useEffect(() => {
-    const unsubStatus = realtime.onStatus((s) => setConnectionStatus(s));
+    const unsubStatus = realtime.onStatus((s) => {
+      setConnectionStatus(s);
+      if (s === 'connected') {
+        // Catch messages and membership updates missed during a disconnect.
+        void qc.invalidateQueries({ queryKey: ['messages'] });
+        void qc.invalidateQueries({ queryKey: queryKeys.friends });
+        void qc.invalidateQueries({ queryKey: queryKeys.dms });
+        void qc.invalidateQueries({ queryKey: queryKeys.servers });
+        void qc.invalidateQueries({ queryKey: queryKeys.users });
+      }
+    });
 
     const unsubMsgCreate = realtime.on('message.create', ({ channelId: cid, message }) => {
       qc.setQueryData<InfiniteData<PaginatedMessages>>(queryKeys.messages(cid), (old) => {
@@ -36,6 +46,9 @@ export function useAppRealtime(isQuietHours: () => boolean) {
         }
         const exists = old.pages.some((p) => p.messages.some((m) => m.id === message.id));
         if (exists) return old;
+        if (message.clientNonce && old.pages.some((p) => p.messages.some((m) => m.clientNonce === message.clientNonce && m.authorId === message.authorId))) {
+          return { ...old, pages: old.pages.map((p) => ({ ...p, messages: p.messages.map((m) => m.clientNonce === message.clientNonce && m.authorId === message.authorId ? message : m) })) };
+        }
         const pages = [...old.pages];
         const last = pages.length - 1;
         pages[last] = { ...pages[last], messages: [...pages[last].messages, message] };
@@ -318,6 +331,11 @@ export function useAppRealtime(isQuietHours: () => boolean) {
 
     const unsubDmSync = realtime.on('dm.sync', () => {
       qc.invalidateQueries({ queryKey: queryKeys.dms });
+      qc.invalidateQueries({ queryKey: queryKeys.users });
+    });
+    const unsubFriendSync = realtime.on('friend.sync', () => {
+      qc.invalidateQueries({ queryKey: queryKeys.friends });
+      qc.invalidateQueries({ queryKey: queryKeys.users });
     });
 
     const unsubNotes = realtime.on('notes.update', ({ channelId: cid, note }) => {
@@ -361,6 +379,7 @@ export function useAppRealtime(isQuietHours: () => boolean) {
       unsubServerSync();
       unsubDmRead();
       unsubDmSync();
+      unsubFriendSync();
       unsubNotes();
       unsubTodos();
     };

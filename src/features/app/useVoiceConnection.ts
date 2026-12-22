@@ -161,6 +161,22 @@ export function useVoiceConnection(
   }, [screenSharing]);
 
   useEffect(() => {
+    let wasDisconnected = false;
+    return realtime.onStatus((status) => {
+      if (status !== 'connected') {
+        wasDisconnected = true;
+        return;
+      }
+      if (!wasDisconnected) return;
+      wasDisconnected = false;
+      const state = useAppStore.getState();
+      if (!state.user || !state.activeVoiceChannelId) return;
+      const participant = state.voiceParticipantsByChannel[state.activeVoiceChannelId]?.find((p) => p.userId === state.user?.id);
+      if (participant) realtime.send('voice.join', { participant });
+    });
+  }, []);
+
+  useEffect(() => {
     if (!user) return;
     let nextRich = '';
     if (preferences.showActivity && activeVoiceChannelId) {
@@ -199,6 +215,15 @@ export function useVoiceConnection(
       }
 
       setMediaError(null);
+      const previousRoom = useAppStore.getState().activeVoiceChannelId;
+      if (previousRoom && previousRoom !== ch.id) {
+        realtime.send('voice.leave', { channelId: previousRoom, userId: user.id });
+        void api.persistVoiceLeave(previousRoom, user.id);
+        removeVoiceParticipant(previousRoom, user.id);
+      }
+      setRemoteStreams({});
+      setCameraOn(false);
+      setScreenSharing(false);
       setActiveVoiceRoom(srv.id, ch.id);
       setVoiceViewActive(true);
       setWatchTheaterOpen(openTheater);
@@ -207,6 +232,7 @@ export function useVoiceConnection(
         audioDeviceId: preferences.defaultInputDeviceId || undefined,
       });
       setLocalStream(res.localStream);
+      rtcAdapter.setAudioEnabled(!preferences.pushToTalk && !micMuted && !deafened);
       if (res.error) setMediaError(res.error);
 
       const isSpeaker = ch.type !== 'stage' || can(user, srv, ch, Permission.MODERATE_MEMBERS);
@@ -240,6 +266,9 @@ export function useVoiceConnection(
       setVoiceViewActive,
       setWatchTheaterOpen,
       upsertVoiceParticipant,
+      removeVoiceParticipant,
+      setCameraOn,
+      setScreenSharing,
       navigate,
     ]
   );

@@ -194,7 +194,10 @@ class ObjectStorage:
                 )
                 sample = await sample_resp["Body"].read()
                 sniffed = sniff_magic_mime(sample)
-                if sniffed is None or sniffed.split("/")[0] != expected_mime.split("/")[0]:
+                matches_webm_audio = sniffed == "video/webm" and expected_mime == "audio/webm"
+                if not matches_webm_audio and (
+                    sniffed is None or sniffed.split("/")[0] != expected_mime.split("/")[0]
+                ):
                     await s3.delete_object(Bucket=self._settings.s3_bucket, Key=object_key)
                     raise BadRequestError("Uploaded file content does not match declared MIME type")
             if expected_mime in {"image/jpeg", "image/png", "image/webp"} and size <= 25 * 1024 * 1024:

@@ -149,7 +149,7 @@ export function useWatchPartySession({
     if (queueOnly && session) {
       const nextQ = sortQueueByVotes([
         ...(session.queue || []),
-        { id: `q-${Date.now()}`, title: cleanTitle, videoUrl: '', sourceType: 'local', mediaMode: mode, vaultFileId: vaultId, addedByUserId: user.id, upvotes: [user.id], downvotes: [] },
+        { id: `q-${Date.now()}`, title: cleanTitle, videoUrl: sharedFile.fallbackUrl || '', sourceType: 'local', mediaMode: mode, vaultFileId: vaultId, addedByUserId: user.id, upvotes: [user.id], downvotes: [] },
       ]);
       saveAndBroadcast({ ...session, queue: nextQ });
       realtime.send('watch.queue', { channelId: voiceChannel.id, queue: nextQ });

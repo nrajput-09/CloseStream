@@ -63,7 +63,7 @@ function AppRoutes() {
   useEffect(() => {
     let active = true;
     const refreshActiveSession = () => {
-      if (!active || document.visibilityState === 'hidden' || !navigator.onLine) return;
+      if (!active || !useAppStore.getState().user || !navigator.onLine) return;
       void api.refresh().catch(() => {
         // Keep the current UI session during transient network failures. The next
         // interval, online event, or tab activation will retry the refresh.
@@ -85,20 +85,29 @@ function AppRoutes() {
         if (active) setAuthChecked(true);
       });
 
-    // Access tokens last 15 minutes by default. Rotate them while the app is
-    // open so an idle tab does not lose its API or realtime session.
-    const refreshTimer = window.setInterval(refreshActiveSession, 8 * 60 * 1000);
+    // Rotate before the shortest supported access token lifetime (five minutes).
+    // An idle tab can continue its API and realtime session.
+    const refreshTimer = window.setInterval(refreshActiveSession, 4 * 60 * 1000);
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') refreshActiveSession();
     };
     window.addEventListener('online', refreshActiveSession);
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    const handleSessionChange = (event: Event) => {
+      const token = (event as CustomEvent<{ token: string | null }>).detail.token;
+      if (!token) {
+        setUser(null);
+        queryClient.clear();
+      }
+    };
+    window.addEventListener('closestream:auth-session', handleSessionChange);
 
     return () => {
       active = false;
       window.clearInterval(refreshTimer);
       window.removeEventListener('online', refreshActiveSession);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('closestream:auth-session', handleSessionChange);
       realtime.disconnect();
     };
   }, [setUser, setAuthChecked]);

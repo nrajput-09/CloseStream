@@ -232,7 +232,9 @@ export default function SharedFilesDrawer({
           file,
           kind,
         });
-        await saveBlobToVault(uploaded.id, file);
+        await saveBlobToVault(uploaded.id, file).catch((error) => {
+          if (!uploaded.fallbackUrl) throw error;
+        });
         uploadedCount += 1;
       }
 
@@ -348,7 +350,7 @@ export default function SharedFilesDrawer({
                 : 'Drag & drop movies, music, images, or docs here'}
             </p>
             <p className="text-xs text-secondary mt-1 mb-3">
-              Upload `.mp4`, `.webm`, `.mp3`, images, PDFs, or notes (up to 250 MB) and watch together
+              Upload `.mp4`, `.webm`, `.mp3`, images, PDFs, or notes (up to 50 MB with object storage) and watch together
             </p>
             <button
               type="button"
@@ -461,7 +463,7 @@ export default function SharedFilesDrawer({
                             name: item.name,
                             mimeType: item.mimeType,
                             url: item.fallbackUrl,
-                            vaultFileId: item.fallbackUrl ? undefined : item.id,
+                            vaultFileId: item.id,
                             sizeBytes: item.sizeBytes,
                           })
                         }

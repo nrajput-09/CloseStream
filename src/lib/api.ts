@@ -71,10 +71,11 @@ export function setAuthSession(token: string | null, userId: string | null): voi
 async function request<T>(
   path: string,
   options: RequestInit = {},
-  retryOn401 = true
+  retryOn401 = true,
+  responseType: 'json' | 'blob' = 'json'
 ): Promise<T> {
   const headers = new Headers(options.headers);
-  if (!headers.has('Content-Type') && options.body) {
+  if (!headers.has('Content-Type') && options.body && !(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json');
   }
   if (accessToken) {
@@ -89,18 +90,19 @@ async function request<T>(
 
   if (res.status === 401 && retryOn401 && path !== '/auth/refresh') {
     try {
-      const refreshed = await api.refresh();
-      setAuthSession(refreshed.accessToken, refreshed.user.id);
-      return request<T>(path, options, false);
-    } catch {
-      setAuthSession(null, null);
-      throw new ApiError(401, 'Session expired');
+      await api.refresh();
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) setAuthSession(null, null);
+      throw error;
     }
+    return request<T>(path, options, false, responseType);
   }
 
   if (res.status === 204) {
     return undefined as T;
   }
+
+  if (responseType === 'blob' && res.ok) return (await res.blob()) as T;
 
   const data = (await res.json().catch(() => ({}))) as { detail?: string } & T;
   if (!res.ok) {
@@ -201,16 +203,24 @@ export const api = {
 
   async refresh(): Promise<AuthResponse> {
     if (inFlightRefresh) return inFlightRefresh;
-    const run = (async () => {
+    const rotate = async () => {
       const res = isMockMode
         ? await mockBackend.refresh()
         : await request<AuthResponse>('/auth/refresh', { method: 'POST' }, false);
       setAuthSession(res.accessToken, res.user.id);
       return res;
-    })();
+    };
+    // Refresh cookies rotate after every successful request. Serialize refreshes
+    // across tabs so two tabs cannot submit the same refresh token concurrently.
+    const run = !isMockMode && typeof navigator !== 'undefined' && navigator.locks
+      ? navigator.locks.request('closestream-auth-refresh', rotate)
+      : rotate();
     inFlightRefresh = run;
     try {
       return await run;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) setAuthSession(null, null);
+      throw error;
     } finally {
       if (inFlightRefresh === run) {
         inFlightRefresh = null;
@@ -952,7 +962,7 @@ export const api = {
     kind: SharedFileKind;
   }): Promise<SharedFileItem> {
     const { channelId, serverId, file, kind } = input;
-    const mimeType = file.type || 'application/octet-stream';
+    const mimeType = (file.type || 'application/octet-stream').split(';')[0];
     if (isMockMode) {
       const id = `vf-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
       return mockBackend.addSharedFile(currentSessionUserId, {
@@ -964,6 +974,13 @@ export const api = {
         sizeBytes: file.size,
         kind,
       });
+    }
+
+    if (file.size <= 4 * 1024 * 1024) {
+      const form = new FormData();
+      form.append('channelId', channelId);
+      form.append('file', file, file.name);
+      return request<SharedFileItem>('/uploads/direct', { method: 'POST', body: form });
     }
 
     const presigned = await request<{
@@ -993,6 +1010,15 @@ export const api = {
     return isMockMode
       ? mockBackend.deleteSharedFile(currentSessionUserId, fileId)
       : request<void>(`/files/${fileId}`, { method: 'DELETE' });
+  },
+
+  async downloadSharedFile(fileId: string): Promise<Blob | null> {
+    if (isMockMode) return null;
+    try {
+      return await request<Blob>(`/files/${encodeURIComponent(fileId)}/content`, {}, true, 'blob');
+    } catch {
+      return null;
+    }
   },
 
   resetDemoData(): void {

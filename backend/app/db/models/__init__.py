@@ -12,6 +12,7 @@ from app.db.models.media import (
     CustomEmoji,
     SavedRecording,
     SharedFile,
+    SharedFileContent,
     SoundboardClip,
     WatchSessionSummary,
 )
@@ -85,6 +86,7 @@ __all__ = [
     "ServerXp",
     "Session",
     "SharedFile",
+    "SharedFileContent",
     "SoundboardClip",
     "Thread",
     "TotpSecret",

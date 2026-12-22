@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   BarChart3,
   Clock,
@@ -15,13 +15,36 @@ import {
   X,
 } from 'lucide-react';
 import { Avatar, FilmReelSpinner } from '../../components/ui/Primitives';
-import { classifyFileKind, formatBytes } from '../../lib/mediaVault';
+import { classifyFileKind, formatBytes, getBlobFromVault } from '../../lib/mediaVault';
 import type { GifItem } from '../../lib/providers/gifProvider';
 import type { SlashCommandDef } from '../../lib/slashCommands';
 import type { Attachment, Channel, CustomEmoji, Message, User } from '../../types';
 import type { UploadQueueItem } from './chatHelpers';
 
 const LazyGifStickerPicker = lazy(() => import('./GifStickerPicker'));
+
+function PendingImage({ attachment }: { attachment: Attachment }) {
+  const [url, setUrl] = useState(attachment.url);
+  useEffect(() => {
+    let cancelled = false;
+    let objectUrl: string | undefined;
+    setUrl(attachment.url);
+    if (attachment.vaultFileId) {
+      void getBlobFromVault(attachment.vaultFileId).then((blob) => {
+        if (!blob || cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setUrl(objectUrl);
+      });
+    }
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [attachment.url, attachment.vaultFileId]);
+  return url ? (
+    <img src={url} alt={attachment.name} className="w-8 h-8 rounded-[6px] object-cover" />
+  ) : <FileText className="w-4 h-4 text-secondary shrink-0" />;
+}
 
 export default function ChatComposer({
   channel,
@@ -253,8 +276,8 @@ export default function ChatComposer({
                 key={att.id}
                 className="relative rounded-[6px] border border-white/[0.08] bg-raised px-2.5 py-1.5 flex items-center gap-2 max-w-[220px]"
               >
-                {kind === 'image' && att.url ? (
-                  <img src={att.url} alt={att.name} className="w-8 h-8 rounded-[6px] object-cover" />
+                {kind === 'image' ? (
+                  <PendingImage attachment={att} />
                 ) : kind === 'video' ? (
                   <Film className="w-4 h-4 text-secondary shrink-0" />
                 ) : kind === 'audio' ? (

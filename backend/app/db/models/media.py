@@ -2,7 +2,17 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    LargeBinary,
+    String,
+    Text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, utcnow
@@ -60,6 +70,15 @@ class SharedFile(Base, TimestampMixin):
     object_key: Mapped[str | None] = mapped_column(String(512), nullable=True)
     fallback_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     completed: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+
+class SharedFileContent(Base):
+    __tablename__ = "shared_file_contents"
+
+    file_id: Mapped[str] = mapped_column(
+        String(48), ForeignKey("shared_files.id", ondelete="CASCADE"), primary_key=True
+    )
+    data: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
 
 
 class SavedRecording(Base, TimestampMixin):

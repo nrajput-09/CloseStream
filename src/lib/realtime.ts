@@ -3,7 +3,7 @@ import type {
   RealtimeEventMap,
   RealtimeEventType,
 } from '../types';
-import { getAccessToken, isMockMode } from './api';
+import { api, getAccessToken, isMockMode } from './api';
 
 type Listener<T extends RealtimeEventType> = (payload: RealtimeEventMap[T]) => void;
 type StatusListener = (status: RealtimeConnectionStatus) => void;
@@ -127,13 +127,17 @@ class WebSocketRealtime implements RealtimeClient {
   private reconnectAttempt = 0;
   private reconnectTimer: number | null = null;
   private heartbeatTimer: number | null = null;
-  private manualClose = false;
+  private manualClose = true;
   private token: string | null = null;
 
   constructor() {
     window.addEventListener('closestream:auth-session', (event) => {
       const token = (event as CustomEvent<{ token: string | null }>).detail?.token ?? null;
       this.token = token;
+      if (!token) {
+        this.disconnect();
+        return;
+      }
       if (token && this.ws?.readyState === WebSocket.OPEN) {
         this.ws.send(JSON.stringify({ type: 'auth', token }));
       }
@@ -148,7 +152,9 @@ class WebSocketRealtime implements RealtimeClient {
 
   connect(token: string | null): void {
     this.token = token || getAccessToken();
+    if (!this.token) return;
     this.manualClose = false;
+    if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) return;
     this.openSocket();
   }
 
@@ -156,6 +162,10 @@ class WebSocketRealtime implements RealtimeClient {
     this.manualClose = true;
     if (this.reconnectTimer !== null) window.clearTimeout(this.reconnectTimer);
     if (this.heartbeatTimer !== null) window.clearInterval(this.heartbeatTimer);
+    this.reconnectTimer = null;
+    this.heartbeatTimer = null;
+    this.reconnectAttempt = 0;
+    this.queue = [];
     this.ws?.close();
     this.ws = null;
     this.setStatus('offline');
@@ -163,7 +173,8 @@ class WebSocketRealtime implements RealtimeClient {
 
   send<T extends RealtimeEventType>(type: T, payload: RealtimeEventMap[T]): void {
     const frame = { type, payload };
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+    if (this.manualClose) return;
+    if (this.status === 'connected' && this.ws && this.ws.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(frame));
     } else {
       if (this.queue.length >= MAX_OFFLINE_QUEUE) this.queue.shift();
@@ -193,7 +204,9 @@ class WebSocketRealtime implements RealtimeClient {
   }
 
   private openSocket(): void {
-    if (this.manualClose) return;
+    if (this.manualClose || !this.token) return;
+    if (this.reconnectTimer !== null) window.clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
     const url = this.wsUrl();
     if (!url) {
       console.warn('[CloseStream] VITE_WS_URL is not configured; WebSocket disabled.');
@@ -207,7 +220,7 @@ class WebSocketRealtime implements RealtimeClient {
       this.ws = socket;
 
       socket.onopen = () => {
-        this.reconnectAttempt = 0;
+        if (this.ws !== socket || this.manualClose) return;
         // REST refresh can rotate the token while the realtime client remains alive.
         const tok = getAccessToken() || this.token;
         this.token = tok;
@@ -215,27 +228,32 @@ class WebSocketRealtime implements RealtimeClient {
           // Authenticate via first WebSocket frame (never URL query params)
           socket.send(JSON.stringify({ type: 'auth', token: tok }));
         }
-        this.setStatus('connected');
-
-        while (this.queue.length > 0 && socket.readyState === WebSocket.OPEN) {
-          const item = this.queue.shift();
-          if (item) socket.send(JSON.stringify(item));
-        }
-
-        if (this.heartbeatTimer !== null) window.clearInterval(this.heartbeatTimer);
-        this.heartbeatTimer = window.setInterval(() => {
-          if (socket.readyState === WebSocket.OPEN) {
-            socket.send(JSON.stringify({ type: 'ping', ts: Date.now() }));
-          }
-        }, 25_000);
       };
 
       socket.onmessage = (event: MessageEvent<string>) => {
+        if (this.ws !== socket || this.manualClose) return;
         try {
           const parsed = JSON.parse(event.data) as {
-            type?: RealtimeEventType | 'pong';
+            type?: RealtimeEventType | 'pong' | 'ready';
             payload?: RealtimeEventMap[RealtimeEventType];
           };
+          if (parsed.type === 'ready') {
+            this.reconnectAttempt = 0;
+            this.setStatus('connected');
+
+            while (this.queue.length > 0 && socket.readyState === WebSocket.OPEN) {
+              const item = this.queue.shift();
+              if (item) socket.send(JSON.stringify(item));
+            }
+
+            if (this.heartbeatTimer !== null) window.clearInterval(this.heartbeatTimer);
+            this.heartbeatTimer = window.setInterval(() => {
+              if (socket.readyState === WebSocket.OPEN) {
+                socket.send(JSON.stringify({ type: 'ping', ts: Date.now() }));
+              }
+            }, 25_000);
+            return;
+          }
           if (!parsed.type || parsed.type === 'pong' || parsed.payload === undefined) return;
           const set = this.listeners.get(parsed.type);
           if (!set) return;
@@ -245,10 +263,15 @@ class WebSocketRealtime implements RealtimeClient {
         }
       };
 
-      socket.onclose = () => {
+      socket.onclose = (event) => {
+        if (this.ws !== socket) return;
+        this.ws = null;
         if (this.heartbeatTimer !== null) window.clearInterval(this.heartbeatTimer);
         if (this.manualClose) return;
-        this.scheduleReconnect();
+        if (event.code === 4401) {
+          this.setStatus('reconnecting');
+          void api.refresh().catch(() => {}).finally(() => this.scheduleReconnect());
+        } else this.scheduleReconnect();
       };
 
       socket.onerror = () => {
@@ -260,6 +283,7 @@ class WebSocketRealtime implements RealtimeClient {
   }
 
   private scheduleReconnect(): void {
+    if (this.manualClose || this.reconnectTimer !== null) return;
     this.setStatus('reconnecting');
     const delay = Math.min(30_000, 1000 * Math.pow(2, this.reconnectAttempt));
     this.reconnectAttempt += 1;

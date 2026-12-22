@@ -149,6 +149,18 @@ class ConnectionManager:
             seen.add(id(conn))
             if exclude_user and conn.user_id == exclude_user:
                 continue
+            if event_type == "server.sync" or (scope == "user" and event_type == "dm.sync"):
+                # Membership may have changed since this socket authenticated.
+                from app.realtime.handlers import _load_user_scopes
+
+                server_ids, channel_ids, dm_ids = await _load_user_scopes(conn.user_id)
+                if conn not in self._all:
+                    continue
+                self.unregister(conn)
+                conn.server_ids = server_ids
+                conn.channel_ids = channel_ids
+                conn.dm_ids = dm_ids
+                self.register(conn)
             ok = await self.send_json(conn, frame)
             if not ok:
                 self.unregister(conn)

@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from fastapi import APIRouter, Query, Response, status
+from fastapi import APIRouter, Form, Query, Response, UploadFile, status
 from sqlalchemy import select
 
-from app.core.errors import BadRequestError, ForbiddenError, NotFoundError
+from app.core.errors import BadRequestError, ForbiddenError, NotFoundError, PayloadTooLargeError
 from app.core.ids import new_id
 from app.core.permissions import Permission, has_permission
 from app.core.sanitize import sanitize_text, sanitize_url
@@ -14,6 +14,7 @@ from app.db.models import (
     SavedRecording,
     ServerEvent,
     SharedFile,
+    SharedFileContent,
     SoundboardClip,
 )
 from app.deps import AuthDep, DbDep, RedisDep, SettingsDep, enforce_rate_limit
@@ -37,6 +38,7 @@ from app.services.permissions import (
     require_server_member,
     require_server_permission,
     resolve_channel_or_dm_access,
+    user_can_view_channel,
 )
 from app.services.serializers import (
     serialize_events_bulk,
@@ -47,10 +49,14 @@ from app.services.serializers import (
 from app.services.storage import (
     ObjectStorage,
     check_storage_quotas,
+    sniff_magic_mime,
+    strip_image_exif,
     validate_upload_mime,
 )
 
 router = APIRouter(tags=["media", "events"])
+
+MAX_DIRECT_UPLOAD_BYTES = 4 * 1024 * 1024
 
 
 @router.get("/servers/{server_id}/soundboard", response_model=list[SoundboardClipOut])
@@ -235,6 +241,12 @@ async def list_files(
     else:
         stmt = stmt.where(SharedFile.uploader_id == auth.user.id)
     rows = list(await db.scalars(stmt.order_by(SharedFile.created_at.desc())))
+    if server_id and not channel_id:
+        visible_channels = {
+            channel_id for channel_id in {item.channel_id for item in rows}
+            if await user_can_view_channel(db, redis, channel_id, auth.user.id)
+        }
+        rows = [item for item in rows if item.channel_id in visible_channels]
     return [serialize_shared_file(r) for r in rows]
 
 
@@ -309,6 +321,9 @@ async def presign_upload(
     redis: RedisDep,
     settings: SettingsDep,
 ) -> PresignUploadResponse:
+    await enforce_rate_limit(redis, f"rl:presign:{auth.user.id}", limit=30, window_sec=300)
+    if not settings.s3_access_key or not settings.s3_secret_key:
+        raise BadRequestError("Large file uploads require configured object storage")
     scope, server, _, _, _ = await resolve_channel_or_dm_access(
         db, redis, body.channel_id, auth.user.id, Permission.ATTACH_FILES
     )
@@ -343,6 +358,62 @@ async def presign_upload(
         upload_url=upload_url,
         public_url=public_url,
         expires_in_sec=900,
+    )
+
+
+@router.post(
+    "/uploads/direct", response_model=SharedFileItemOut, status_code=status.HTTP_201_CREATED
+)
+async def upload_direct(
+    auth: AuthDep, db: DbDep, redis: RedisDep, settings: SettingsDep,
+    file: UploadFile, channel_id: str = Form(..., alias="channelId"),
+) -> SharedFileItemOut:
+    await enforce_rate_limit(redis, f"rl:upload:{auth.user.id}", limit=30, window_sec=300)
+    scope, server, _, _, _ = await resolve_channel_or_dm_access(
+        db, redis, channel_id, auth.user.id, Permission.ATTACH_FILES
+    )
+    server_id = server.id if scope == "channel" and server is not None else None
+    filename = file.filename or "shared-file"
+    mime = validate_upload_mime(file.content_type or "application/octet-stream", filename)
+    raw = await file.read(MAX_DIRECT_UPLOAD_BYTES + 1)
+    if len(raw) > MAX_DIRECT_UPLOAD_BYTES:
+        raise PayloadTooLargeError("Direct uploads are limited to 4 MB")
+    if mime.startswith(("image/", "video/", "audio/", "application/pdf")):
+        sniffed = sniff_magic_mime(raw[:64])
+        # WebM can contain either video or audio, including voice notes.
+        if sniffed != mime and not (sniffed == "video/webm" and mime == "audio/webm"):
+            raise BadRequestError("Uploaded file content does not match the declared MIME type")
+    data = strip_image_exif(raw, mime)
+    await check_storage_quotas(db, settings, auth.user.id, server_id, len(data))
+    kind = mime.split("/")[0] if mime.startswith(("audio/", "video/", "image/")) else "document"
+    file_id = new_id("file")
+    item = SharedFile(
+        id=file_id, channel_id=channel_id, server_id=server_id, uploader_id=auth.user.id,
+        name=sanitize_text(filename, max_len=255), mime_type=mime, size_bytes=len(data), kind=kind,
+        fallback_url=f"/files/{file_id}/content", completed=True,
+    )
+    db.add(item)
+    await db.flush()
+    db.add(SharedFileContent(file_id=file_id, data=data))
+    await db.commit()
+    await bus.publish_channel(channel_id, "vault.sync", {"channelId": channel_id})
+    return serialize_shared_file(item)
+
+
+@router.get("/files/{file_id}/content")
+async def get_file_content(file_id: str, auth: AuthDep, db: DbDep, redis: RedisDep) -> Response:
+    item = await db.get(SharedFile, file_id)
+    if item is None or not item.completed:
+        raise NotFoundError("File not found")
+    await resolve_channel_or_dm_access(
+        db, redis, item.channel_id, auth.user.id, Permission.VIEW_CHANNEL
+    )
+    content = await db.get(SharedFileContent, file_id)
+    if content is None:
+        raise NotFoundError("File content not found")
+    return Response(
+        content=content.data, media_type=item.mime_type,
+        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
     )
 
 

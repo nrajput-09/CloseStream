@@ -74,6 +74,34 @@ async def test_users_list_is_scoped_and_redacts_others_emails(client: httpx.Asyn
 
 
 @pytest.mark.asyncio
+async def test_direct_upload_can_be_read_only_by_channel_members(client: httpx.AsyncClient) -> None:
+    alice = await register_user(client, prefix="uploader")
+    bob = await register_user(client, prefix="viewer")
+    server, channel = await create_server_with_channel(client, alice["headers"])
+    contents = b"Shared test document"
+    upload = await client.post(
+        "/uploads/direct", headers=alice["headers"],
+        data={"channelId": channel["id"]},
+        files={"file": ("test.txt", contents, "text/plain")},
+    )
+    assert upload.status_code == 201, upload.text
+    path = upload.json()["fallbackUrl"]
+    assert (await client.get(path, headers=bob["headers"])).status_code == 403
+
+    invite = await client.post(
+        f"/servers/{server['id']}/invites", headers=alice["headers"],
+        json={"expiresIn": "24h", "maxUses": 5},
+    )
+    assert invite.status_code == 201
+    join = await client.post(f"/servers/join/{invite.json()['code']}", headers=bob["headers"])
+    assert join.status_code == 200
+    received = await client.get(path, headers=bob["headers"])
+    assert received.status_code == 200
+    assert received.content == contents
+    assert received.headers["cache-control"] == "private, no-store"
+
+
+@pytest.mark.asyncio
 async def test_cross_tenant_report_idor_blocked(client: httpx.AsyncClient) -> None:
     alice = await register_user(client, prefix="rep_alice")
     bob = await register_user(client, prefix="rep_bob")

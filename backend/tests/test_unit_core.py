@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import time
+import json
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 from cryptography.fernet import Fernet
@@ -35,6 +37,7 @@ from app.core.security import (
 from app.core.xp import XP_DAILY_CAP, calculate_level_from_xp, evaluate_xp_award
 from app.realtime.watch_party import (
     apply_watch_transition,
+    get_watch_state,
     compute_current_position,
     promote_next_host,
 )
@@ -183,6 +186,18 @@ def test_watch_party_state_machine_and_host_promotion() -> None:
     promoted = promote_next_host(playing, "u1")
     assert promoted["hostUserId"] == "u2"
     assert promoted["viewerIds"] == ["u2", "u3"]
+
+
+@pytest.mark.asyncio
+async def test_late_join_watch_state_does_not_double_count_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    redis = AsyncMock()
+    redis.get.return_value = json.dumps({"positionSec": 10, "isPlaying": True, "updatedAtMs": 1000})
+    monkeypatch.setattr("app.realtime.watch_party._now_ms", lambda: 6000)
+    state = await get_watch_state(redis, "channel")
+    assert state is not None
+    assert state["positionSec"] == 15
+    assert state["updatedAtMs"] == 6000
+    assert compute_current_position(state, now_ms=7000) == 16
 
 
 def test_automod_filters() -> None:

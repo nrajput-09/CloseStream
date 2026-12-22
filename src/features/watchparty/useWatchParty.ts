@@ -13,6 +13,7 @@ export function useWatchPartyVaultUrl(vaultFileId?: string): string | null {
       setUrl(null);
       return;
     }
+    setUrl(null);
     let created: string | null = null;
     let cancelled = false;
     getBlobFromVault(vaultFileId).then((blob) => {

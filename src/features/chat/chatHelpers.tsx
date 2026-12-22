@@ -85,6 +85,7 @@ export function VoiceAttachmentPlayer({
   const audioRef = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
+    setUrl(att.url);
     if (!att.vaultFileId) return;
     let created: string | null = null;
     let cancelled = false;
@@ -97,7 +98,7 @@ export function VoiceAttachmentPlayer({
       cancelled = true;
       if (created) URL.revokeObjectURL(created);
     };
-  }, [att.vaultFileId]);
+  }, [att.vaultFileId, att.url]);
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.playbackRate = speed;
@@ -151,8 +152,8 @@ export function AttachmentCard({
   const kind = classifyFileKind(att.mimeType, att.name);
 
   useEffect(() => {
+    setResolvedUrl(att.url);
     if (!att.vaultFileId) {
-      setResolvedUrl(att.url);
       return;
     }
     let created: string | null = null;
