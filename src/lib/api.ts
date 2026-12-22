@@ -978,10 +978,11 @@ export const api = {
     if (!uploadResponse.ok) {
       throw new ApiError(uploadResponse.status, 'File upload failed');
     }
-    return request<SharedFileItem>('/uploads/complete', {
+    const completed = await request<SharedFileItem>('/uploads/complete', {
       method: 'POST',
       body: JSON.stringify({ fileId: presigned.fileId }),
     });
+    return { ...completed, fallbackUrl: completed.fallbackUrl || presigned.publicUrl };
   },
 
   async deleteSharedFile(fileId: string): Promise<void> {
