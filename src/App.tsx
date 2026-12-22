@@ -62,6 +62,14 @@ function AppRoutes() {
 
   useEffect(() => {
     let active = true;
+    const refreshActiveSession = () => {
+      if (!active || document.visibilityState === 'hidden' || !navigator.onLine) return;
+      void api.refresh().catch(() => {
+        // Keep the current UI session during transient network failures. The next
+        // interval, online event, or tab activation will retry the refresh.
+      });
+    };
+
     api
       .refresh()
       .then((res) => {
@@ -77,8 +85,20 @@ function AppRoutes() {
         if (active) setAuthChecked(true);
       });
 
+    // Access tokens last 15 minutes by default. Rotate them while the app is
+    // open so an idle tab does not lose its API or realtime session.
+    const refreshTimer = window.setInterval(refreshActiveSession, 8 * 60 * 1000);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') refreshActiveSession();
+    };
+    window.addEventListener('online', refreshActiveSession);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
     return () => {
       active = false;
+      window.clearInterval(refreshTimer);
+      window.removeEventListener('online', refreshActiveSession);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       realtime.disconnect();
     };
   }, [setUser, setAuthChecked]);
