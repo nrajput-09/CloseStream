@@ -1,5 +1,17 @@
 {
   "rewrites": [
+    { "source": "/sessions", "destination": "https://closestream.onrender.com/sessions" },
+    { "source": "/users", "destination": "https://closestream.onrender.com/users" },
+    { "source": "/servers", "destination": "https://closestream.onrender.com/servers" },
+    { "source": "/bookmarks", "destination": "https://closestream.onrender.com/bookmarks" },
+    { "source": "/scheduled-messages", "destination": "https://closestream.onrender.com/scheduled-messages" },
+    { "source": "/reminders", "destination": "https://closestream.onrender.com/reminders" },
+    { "source": "/friends", "destination": "https://closestream.onrender.com/friends" },
+    { "source": "/dms", "destination": "https://closestream.onrender.com/dms" },
+    { "source": "/events", "destination": "https://closestream.onrender.com/events" },
+    { "source": "/files", "destination": "https://closestream.onrender.com/files" },
+    { "source": "/recordings", "destination": "https://closestream.onrender.com/recordings" },
+    { "source": "/reports", "destination": "https://closestream.onrender.com/reports" },
     { "source": "/auth/:path*", "destination": "https://closestream.onrender.com/auth/:path*" },
     { "source": "/sessions/:path*", "destination": "https://closestream.onrender.com/sessions/:path*" },
     { "source": "/users/:path*", "destination": "https://closestream.onrender.com/users/:path*" },
