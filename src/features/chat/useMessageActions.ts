@@ -113,40 +113,25 @@ export function useMessageActions({
     const cleanName = sanitizePlainText(file.name) || 'shared-file';
     const mimeType = file.type || 'application/octet-stream';
     const kind = classifyFileKind(mimeType, cleanName);
-    const vaultId = `vf-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-
     setUploadQueue((prev) =>
       prev.map((u) => (u.id === qId ? { ...u, status: 'uploading', progress: 35 } : u))
     );
 
     try {
-      await saveBlobToVault(vaultId, file);
       if (canceledUploadIdsRef.current.has(qId)) return;
 
       setUploadQueue((prev) => prev.map((u) => (u.id === qId ? { ...u, progress: 75 } : u)));
-      await api.addSharedFile({
-        id: vaultId,
+      const sharedFile = await api.uploadSharedFile({
         channelId,
         serverId: server?.id,
-        name: cleanName,
-        mimeType,
-        sizeBytes: file.size,
+        file,
         kind,
       });
+      await saveBlobToVault(sharedFile.id, file);
       if (canceledUploadIdsRef.current.has(qId)) return;
 
       await qc.invalidateQueries({ queryKey: ['sharedFiles'] });
       realtime.send('vault.sync', { channelId });
-
-      let inlineUrl = '';
-      if (kind === 'image' && file.size <= 800 * 1024) {
-        inlineUrl = await new Promise<string>((resolve) => {
-          const r = new FileReader();
-          r.onload = () => resolve(typeof r.result === 'string' ? r.result : '');
-          r.onerror = () => resolve('');
-          r.readAsDataURL(file);
-        });
-      }
 
       setPendingAttachments((prev) => [
         ...prev,
@@ -155,8 +140,8 @@ export function useMessageActions({
           name: cleanName,
           mimeType,
           sizeBytes: file.size,
-          url: inlineUrl,
-          vaultFileId: vaultId,
+          url: sharedFile.fallbackUrl || '',
+          vaultFileId: sharedFile.id,
         },
       ]);
       setUploadQueue((prev) => prev.filter((u) => u.id !== qId));

@@ -79,25 +79,21 @@ export function useVoiceNote({
     }
 
     const blob = new Blob(voiceChunksRef.current, { type: mr.mimeType || 'audio/webm' });
-    const vaultId = `vn-${Date.now().toString(36)}`;
-    await saveBlobToVault(vaultId, blob);
-    await api.addSharedFile({
-      id: vaultId,
+    const sharedFile = await api.uploadSharedFile({
       channelId,
       serverId,
-      name: `voice-note-${duration}s.webm`,
-      mimeType: blob.type,
-      sizeBytes: blob.size,
+      file: new File([blob], `voice-note-${duration}s.webm`, { type: blob.type }),
       kind: 'audio',
     });
+    await saveBlobToVault(sharedFile.id, blob);
 
     await onSendAttachment({
       id: `att-${Date.now()}`,
       name: `voice-note-${duration}s.webm`,
       mimeType: blob.type,
       sizeBytes: blob.size,
-      url: URL.createObjectURL(blob),
-      vaultFileId: vaultId,
+      url: sharedFile.fallbackUrl || '',
+      vaultFileId: sharedFile.id,
       voiceMeta: { durationSec: duration, waveform },
     });
   };

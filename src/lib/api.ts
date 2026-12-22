@@ -941,6 +941,49 @@ export const api = {
       : request<SharedFileItem>('/files', { method: 'POST', body: JSON.stringify(input) });
   },
 
+  async uploadSharedFile(input: {
+    channelId: string;
+    serverId?: string;
+    file: File;
+    kind: SharedFileKind;
+  }): Promise<SharedFileItem> {
+    const { channelId, serverId, file, kind } = input;
+    const mimeType = file.type || 'application/octet-stream';
+    if (isMockMode) {
+      const id = `vf-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      return mockBackend.addSharedFile(currentSessionUserId, {
+        id,
+        channelId,
+        serverId,
+        name: file.name,
+        mimeType,
+        sizeBytes: file.size,
+        kind,
+      });
+    }
+
+    const presigned = await request<{
+      fileId: string;
+      uploadUrl: string;
+      publicUrl: string;
+    }>('/uploads/presign', {
+      method: 'POST',
+      body: JSON.stringify({ channelId, serverId, filename: file.name, mimeType, sizeBytes: file.size, kind }),
+    });
+    const uploadResponse = await fetch(presigned.uploadUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': mimeType },
+      body: file,
+    });
+    if (!uploadResponse.ok) {
+      throw new ApiError(uploadResponse.status, 'File upload failed');
+    }
+    return request<SharedFileItem>('/uploads/complete', {
+      method: 'POST',
+      body: JSON.stringify({ fileId: presigned.fileId }),
+    });
+  },
+
   async deleteSharedFile(fileId: string): Promise<void> {
     return isMockMode
       ? mockBackend.deleteSharedFile(currentSessionUserId, fileId)

@@ -134,17 +134,14 @@ export function useWatchPartySession({
       pushToast({ title: 'Choose a video or audio file', tone: 'warning' });
       return;
     }
-    const vaultId = `vf-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-    await saveBlobToVault(vaultId, file);
-    await api.addSharedFile({
-      id: vaultId,
+    const sharedFile = await api.uploadSharedFile({
       channelId: voiceChannel.id,
       serverId: server.id,
-      name: file.name,
-      mimeType: file.type || (kind === 'audio' ? 'audio/mpeg' : 'video/mp4'),
-      sizeBytes: file.size,
+      file,
       kind,
     });
+    await saveBlobToVault(sharedFile.id, file);
+    const vaultId = sharedFile.id;
     await qc.invalidateQueries({ queryKey: ['sharedFiles'] });
     realtime.send('vault.sync', { channelId: voiceChannel.id });
     const cleanTitle = file.name.replace(/\.[^.]+$/, '');
@@ -260,7 +257,7 @@ export function useWatchPartySession({
     const watchTimestampSec = pinTimestamp ? Math.floor(localDisplaySec) : undefined;
     try {
       const saved = await api.sendMessage(chatChannel.id, { content: text.trim(), watchTimestampSec });
-      realtime.send('message.create', { channelId: chatChannel.id, message: saved });
+      await qc.invalidateQueries({ queryKey: ['messages', chatChannel.id] });
       if (watchTimestampSec !== undefined) pushToast({ title: `Pinned at ${formatClock(watchTimestampSec)}`, tone: 'info' });
     } catch {
       pushToast({ title: 'Could not send message', tone: 'error' });

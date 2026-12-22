@@ -225,18 +225,14 @@ export default function SharedFilesDrawer({
           });
           continue;
         }
-        const id = `vf-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-        await saveBlobToVault(id, file);
         const kind = classifyFileKind(file.type, file.name);
-        await api.addSharedFile({
-          id,
+        const uploaded = await api.uploadSharedFile({
           channelId,
           serverId,
-          name: file.name,
-          mimeType: file.type || 'application/octet-stream',
-          sizeBytes: file.size,
+          file,
           kind,
         });
+        await saveBlobToVault(uploaded.id, file);
         uploadedCount += 1;
       }
 
@@ -245,7 +241,7 @@ export default function SharedFilesDrawer({
         realtime.send('vault.sync', { channelId });
         pushToast({
           title: `Uploaded ${uploadedCount} file${uploadedCount === 1 ? '' : 's'} to Vault`,
-          description: 'Friends in this browser session can watch or download anytime.',
+          description: 'Crew members can watch or download anytime.',
           tone: 'success',
         });
       }
