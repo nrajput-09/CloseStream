@@ -512,6 +512,7 @@ class MeshWebRTCAdapter implements RTCAdapter {
       analyser.fftSize = 256;
       source.connect(analyser);
       const data = new Uint8Array(analyser.frequencyBinCount);
+      let lastAudibleAt = 0;
 
       this.speakingTimer = window.setInterval(() => {
         const audioTrack = stream.getAudioTracks()[0];
@@ -529,12 +530,16 @@ class MeshWebRTCAdapter implements RTCAdapter {
           sum += val * val;
         }
         const rms = Math.sqrt(sum / data.length);
-        const speaking = rms > 0.025;
+        const now = Date.now();
+        if (rms > 0.025) lastAudibleAt = now;
+        // Keep the speaking indicator active across brief gaps in speech.
+        // Without this, short pauses generate a flood of voice.state frames.
+        const speaking = now - lastAudibleAt < 1500;
         if (speaking !== this.lastSpeaking) {
           this.lastSpeaking = speaking;
           this.emit({ type: 'speaking', userId: this.userId || undefined, speaking });
         }
-      }, 180);
+      }, 300);
     } catch {
       // AudioContext blocked or unavailable
     }
