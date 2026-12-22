@@ -155,7 +155,7 @@ export function useWatchPartySession({
       realtime.send('watch.queue', { channelId: voiceChannel.id, queue: nextQ });
       pushToast({ title: `Queued "${cleanTitle}"`, tone: 'success' });
     } else {
-      startNewSession(cleanTitle, URL.createObjectURL(file), 'local', vaultId, undefined, mode);
+      startNewSession(cleanTitle, sharedFile.fallbackUrl || '', 'local', vaultId, undefined, mode);
     }
   };
 

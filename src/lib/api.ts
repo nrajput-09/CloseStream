@@ -39,8 +39,12 @@ import type {
 } from '../types';
 import { ApiError, mockBackend, type ServerAnalyticsSnapshot } from './mock/backend';
 
-const BASE_URL = (import.meta.env.VITE_API_URL || '').trim().replace(/\/$/, '');
-export const isMockMode = BASE_URL.length === 0;
+const configuredApiUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/$/, '');
+// The Vercel production site proxies API paths to Render on the same origin so
+// the HttpOnly refresh cookie works even when browsers block third-party cookies.
+const USE_SAME_ORIGIN_API = import.meta.env.PROD;
+const BASE_URL = USE_SAME_ORIGIN_API ? '' : configuredApiUrl;
+export const isMockMode = !USE_SAME_ORIGIN_API && configuredApiUrl.length === 0;
 
 if (import.meta.env.PROD && isMockMode && typeof console !== 'undefined') {
   console.error(

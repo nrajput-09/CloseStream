@@ -1,5 +1,27 @@
 {
   "rewrites": [
+    { "source": "/auth/:path*", "destination": "https://closestream.onrender.com/auth/:path*" },
+    { "source": "/sessions/:path*", "destination": "https://closestream.onrender.com/sessions/:path*" },
+    { "source": "/users/:path*", "destination": "https://closestream.onrender.com/users/:path*" },
+    { "source": "/servers/:path*", "destination": "https://closestream.onrender.com/servers/:path*" },
+    { "source": "/channels/:path*", "destination": "https://closestream.onrender.com/channels/:path*" },
+    { "source": "/roles/:path*", "destination": "https://closestream.onrender.com/roles/:path*" },
+    { "source": "/messages/:path*", "destination": "https://closestream.onrender.com/messages/:path*" },
+    { "source": "/threads/:path*", "destination": "https://closestream.onrender.com/threads/:path*" },
+    { "source": "/bookmarks/:path*", "destination": "https://closestream.onrender.com/bookmarks/:path*" },
+    { "source": "/scheduled-messages/:path*", "destination": "https://closestream.onrender.com/scheduled-messages/:path*" },
+    { "source": "/reminders/:path*", "destination": "https://closestream.onrender.com/reminders/:path*" },
+    { "source": "/friends/:path*", "destination": "https://closestream.onrender.com/friends/:path*" },
+    { "source": "/dms/:path*", "destination": "https://closestream.onrender.com/dms/:path*" },
+    { "source": "/events/:path*", "destination": "https://closestream.onrender.com/events/:path*" },
+    { "source": "/files/:path*", "destination": "https://closestream.onrender.com/files/:path*" },
+    { "source": "/uploads/:path*", "destination": "https://closestream.onrender.com/uploads/:path*" },
+    { "source": "/recordings/:path*", "destination": "https://closestream.onrender.com/recordings/:path*" },
+    { "source": "/webhooks/:path*", "destination": "https://closestream.onrender.com/webhooks/:path*" },
+    { "source": "/voice/:path*", "destination": "https://closestream.onrender.com/voice/:path*" },
+    { "source": "/reports/:path*", "destination": "https://closestream.onrender.com/reports/:path*" },
+    { "source": "/health", "destination": "https://closestream.onrender.com/health" },
+    { "source": "/ready", "destination": "https://closestream.onrender.com/ready" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
