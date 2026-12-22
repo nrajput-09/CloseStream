@@ -212,8 +212,9 @@ class MeshWebRTCAdapter implements RTCAdapter {
       const track = cam.getVideoTracks()[0];
       if (track) {
         this.localStream.addTrack(track);
-        for (const [, pc] of this.peers) {
+        for (const [remoteUserId, pc] of this.peers) {
           pc.addTrack(track, this.localStream);
+          void this.initiateOffer(remoteUserId);
         }
       }
       return null;
@@ -254,10 +255,11 @@ class MeshWebRTCAdapter implements RTCAdapter {
           this.emit({ type: 'screen-ended' });
         };
       }
-      for (const track of tracks) {
-        for (const [, pc] of this.peers) {
+      for (const [remoteUserId, pc] of this.peers) {
+        for (const track of tracks) {
           pc.addTrack(track, stream);
         }
+        void this.initiateOffer(remoteUserId);
       }
       return { stream };
     } catch (err) {
@@ -409,15 +411,20 @@ class MeshWebRTCAdapter implements RTCAdapter {
   private async initiateOffer(remoteUserId: string): Promise<void> {
     if (!this.channelId || !this.userId) return;
     const pc = this.ensurePeer(remoteUserId);
-    const offer = await pc.createOffer();
-    await pc.setLocalDescription(offer);
-    realtime.send('signal', {
-      channelId: this.channelId,
-      fromUserId: this.userId,
-      toUserId: remoteUserId,
-      kind: 'offer',
-      payload: JSON.stringify(offer),
-    });
+    if (pc.signalingState !== 'stable') return;
+    try {
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      realtime.send('signal', {
+        channelId: this.channelId,
+        fromUserId: this.userId,
+        toUserId: remoteUserId,
+        kind: 'offer',
+        payload: JSON.stringify(offer),
+      });
+    } catch {
+      // A concurrent media change may already be negotiating this peer.
+    }
   }
 
   private startSpeakingMonitor(stream: MediaStream): void {
