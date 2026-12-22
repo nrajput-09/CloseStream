@@ -99,6 +99,9 @@ class MeshWebRTCAdapter implements RTCAdapter {
   private screenStream: MediaStream | null = null;
   private peers = new Map<string, RTCPeerConnection>();
   private pendingIce = new Map<string, RTCIceCandidateInit[]>();
+  private makingOffer = new Set<string>();
+  private ignoredOffers = new Set<string>();
+  private settingRemoteAnswer = new Set<string>();
   private listeners = new Set<(ev: RTCEvent) => void>();
   private unsubSignal: (() => void) | null = null;
   private unsubJoin: (() => void) | null = null;
@@ -158,6 +161,9 @@ class MeshWebRTCAdapter implements RTCAdapter {
     }
     this.peers.clear();
     this.pendingIce.clear();
+    this.makingOffer.clear();
+    this.ignoredOffers.clear();
+    this.settingRemoteAnswer.clear();
     this.unsubSignal?.();
     this.unsubJoin?.();
     this.unsubLeave?.();
@@ -185,9 +191,8 @@ class MeshWebRTCAdapter implements RTCAdapter {
           video: deviceId ? { deviceId: { exact: deviceId } } : true,
         });
         this.localStream = stream;
-        for (const [remoteUserId, pc] of this.peers) {
+        for (const pc of this.peers.values()) {
           for (const track of stream.getTracks()) pc.addTrack(track, stream);
-          void this.initiateOffer(remoteUserId);
         }
         return null;
       } catch (err) {
@@ -198,10 +203,9 @@ class MeshWebRTCAdapter implements RTCAdapter {
     const existing = this.localStream.getVideoTracks();
     if (!enabled) {
       existing.forEach((t) => {
-        for (const [remoteUserId, pc] of this.peers) {
+        for (const pc of this.peers.values()) {
           const sender = pc.getSenders().find((s) => s.track === t);
           if (sender) pc.removeTrack(sender);
-          void this.initiateOffer(remoteUserId);
         }
         t.stop();
         this.localStream?.removeTrack(t);
@@ -223,9 +227,8 @@ class MeshWebRTCAdapter implements RTCAdapter {
       const track = cam.getVideoTracks()[0];
       if (track) {
         this.localStream.addTrack(track);
-        for (const [remoteUserId, pc] of this.peers) {
+        for (const pc of this.peers.values()) {
           pc.addTrack(track, this.localStream);
-          void this.initiateOffer(remoteUserId);
         }
       }
       return null;
@@ -266,11 +269,10 @@ class MeshWebRTCAdapter implements RTCAdapter {
           this.emit({ type: 'screen-ended' });
         };
       }
-      for (const [remoteUserId, pc] of this.peers) {
+      for (const pc of this.peers.values()) {
         for (const track of tracks) {
           pc.addTrack(track, stream);
         }
-        void this.initiateOffer(remoteUserId);
       }
       return { stream };
     } catch (err) {
@@ -280,11 +282,10 @@ class MeshWebRTCAdapter implements RTCAdapter {
 
   stopScreenShare(): void {
     const tracks = this.screenStream?.getTracks() || [];
-    for (const [remoteUserId, pc] of this.peers) {
+    for (const pc of this.peers.values()) {
       for (const sender of pc.getSenders()) {
         if (sender.track && tracks.includes(sender.track)) pc.removeTrack(sender);
       }
-      if (tracks.length) void this.initiateOffer(remoteUserId);
     }
     this.screenStream?.getTracks().forEach((t) => t.stop());
     this.screenStream = null;
@@ -348,12 +349,12 @@ class MeshWebRTCAdapter implements RTCAdapter {
   }
 
   private bindSignaling(): void {
-    this.unsubJoin = realtime.on('voice.join', async ({ participant }) => {
+    this.unsubJoin = realtime.on('voice.join', ({ participant }) => {
       if (!this.channelId || !this.userId) return;
       if (participant.channelId !== this.channelId || participant.userId === this.userId) return;
       // The existing participant receives the newcomer event, regardless of ID order.
       if (!this.peers.has(participant.userId)) {
-        await this.initiateOffer(participant.userId);
+        this.ensurePeer(participant.userId);
       }
     });
 
@@ -364,6 +365,9 @@ class MeshWebRTCAdapter implements RTCAdapter {
         pc.close();
         this.peers.delete(userId);
         this.pendingIce.delete(userId);
+        this.makingOffer.delete(userId);
+        this.ignoredOffers.delete(userId);
+        this.settingRemoteAnswer.delete(userId);
       }
       this.emit({ type: 'remote-stream-removed', userId });
     });
@@ -373,24 +377,40 @@ class MeshWebRTCAdapter implements RTCAdapter {
       if (sig.channelId !== this.channelId || sig.toUserId !== this.userId) return;
       const pc = this.ensurePeer(sig.fromUserId);
       try {
-        if (sig.kind === 'offer') {
+        if (sig.kind === 'offer' || sig.kind === 'answer') {
           const desc = JSON.parse(sig.payload) as RTCSessionDescriptionInit;
-          await pc.setRemoteDescription(desc);
+          const remoteId = sig.fromUserId;
+          const isOffer = sig.kind === 'offer';
+          const readyForOffer = !this.makingOffer.has(remoteId) &&
+            (pc.signalingState === 'stable' || this.settingRemoteAnswer.has(remoteId));
+          const collision = isOffer && !readyForOffer;
+          // Both users can offer at the same time. One deterministic peer yields.
+          const polite = this.userId > remoteId;
+          if (collision && !polite) {
+            this.ignoredOffers.add(remoteId);
+            this.pendingIce.delete(remoteId);
+            return;
+          }
+          this.ignoredOffers.delete(remoteId);
+          if (!isOffer && pc.signalingState !== 'have-local-offer') return;
+          if (!isOffer) this.settingRemoteAnswer.add(remoteId);
+          try {
+            await pc.setRemoteDescription(desc);
+          } finally {
+            this.settingRemoteAnswer.delete(remoteId);
+          }
           await this.flushIce(sig.fromUserId, pc);
-          const answer = await pc.createAnswer();
-          await pc.setLocalDescription(answer);
-          realtime.send('signal', {
+          if (!isOffer) return;
+          await pc.setLocalDescription();
+          if (pc.localDescription) realtime.send('signal', {
             channelId: this.channelId,
             fromUserId: this.userId,
             toUserId: sig.fromUserId,
             kind: 'answer',
-            payload: JSON.stringify(answer),
+            payload: JSON.stringify(pc.localDescription),
           });
-        } else if (sig.kind === 'answer') {
-          const desc = JSON.parse(sig.payload) as RTCSessionDescriptionInit;
-          await pc.setRemoteDescription(desc);
-          await this.flushIce(sig.fromUserId, pc);
         } else if (sig.kind === 'ice') {
+          if (this.ignoredOffers.has(sig.fromUserId)) return;
           const candidate = JSON.parse(sig.payload) as RTCIceCandidateInit;
           if (pc.remoteDescription) await pc.addIceCandidate(candidate);
           else this.pendingIce.set(sig.fromUserId, [...(this.pendingIce.get(sig.fromUserId) || []), candidate]);
@@ -413,6 +433,7 @@ class MeshWebRTCAdapter implements RTCAdapter {
 
     const pc = new RTCPeerConnection({ iceServers: buildIceServers() });
     this.peers.set(remoteUserId, pc);
+    pc.onnegotiationneeded = () => void this.initiateOffer(remoteUserId);
 
     if (this.localStream) {
       for (const track of this.localStream.getTracks()) {
@@ -459,19 +480,22 @@ class MeshWebRTCAdapter implements RTCAdapter {
   private async initiateOffer(remoteUserId: string): Promise<void> {
     if (!this.channelId || !this.userId) return;
     const pc = this.ensurePeer(remoteUserId);
-    if (pc.signalingState !== 'stable') return;
+    if (pc.signalingState !== 'stable' || this.makingOffer.has(remoteUserId)) return;
+    this.makingOffer.add(remoteUserId);
     try {
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
+      await pc.setLocalDescription();
+      if (pc.localDescription?.type !== 'offer' || this.peers.get(remoteUserId) !== pc) return;
       realtime.send('signal', {
         channelId: this.channelId,
         fromUserId: this.userId,
         toUserId: remoteUserId,
         kind: 'offer',
-        payload: JSON.stringify(offer),
+        payload: JSON.stringify(pc.localDescription),
       });
     } catch {
       // A concurrent media change may already be negotiating this peer.
+    } finally {
+      this.makingOffer.delete(remoteUserId);
     }
   }
 
