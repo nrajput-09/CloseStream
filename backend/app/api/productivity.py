@@ -374,7 +374,7 @@ async def get_ice_config(auth: AuthDep, settings: SettingsDep) -> IceConfigRespo
     if settings.turn_url:
         ice_servers.append(
             IceServerSchema(
-                urls=[settings.turn_url],
+                urls=[url.strip() for url in settings.turn_url.split(',') if url.strip()],
                 username=settings.turn_username or None,
                 credential=settings.turn_credential or None,
             )

@@ -1,10 +1,12 @@
 import { realtime } from '../realtime';
+import { api } from '../api';
 
 export type RtcErrorKind =
   | 'permission-denied'
   | 'no-device'
   | 'device-in-use'
   | 'unsupported'
+  | 'connection-failed'
   | 'unknown';
 
 export interface RtcMediaError {
@@ -84,7 +86,7 @@ function buildIceServers(): RTCIceServer[] {
   const turnPass = (import.meta.env.VITE_TURN_PASS || '').trim();
   if (turnUrl) {
     servers.push({
-      urls: turnUrl,
+      urls: turnUrl.split(',').map((url: string) => url.trim()).filter(Boolean),
       username: turnUser || undefined,
       credential: turnPass || undefined,
     });
@@ -98,6 +100,9 @@ class MeshWebRTCAdapter implements RTCAdapter {
   private localStream: MediaStream | null = null;
   private screenStream: MediaStream | null = null;
   private peers = new Map<string, RTCPeerConnection>();
+  private iceServers = buildIceServers();
+  private restartTimers = new Map<string, number>();
+  private restartAttempts = new Map<string, number>();
   private pendingIce = new Map<string, RTCIceCandidateInit[]>();
   private makingOffer = new Set<string>();
   private ignoredOffers = new Set<string>();
@@ -119,6 +124,21 @@ class MeshWebRTCAdapter implements RTCAdapter {
     this.channelId = channelId;
     this.userId = userId;
 
+    // Production TURN credentials come from the authenticated API.
+    // Local development can continue using its configured STUN/TURN fallback.
+    this.iceServers = buildIceServers();
+    try {
+      const remote = await api.getVoiceIceServers();
+      if (this.channelId !== channelId || this.userId !== userId) return { localStream: null };
+      if (remote.length > 0) {
+        const hasRelay = (server: RTCIceServer) => [server.urls].flat().some((url) => /^turns?:/i.test(url));
+        this.iceServers = remote.some(hasRelay)
+          ? remote
+          : [...remote, ...this.iceServers.filter(hasRelay)];
+      }
+    } catch {
+      if (this.channelId !== channelId || this.userId !== userId) return { localStream: null };
+    }
     this.bindSignaling();
 
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -156,6 +176,9 @@ class MeshWebRTCAdapter implements RTCAdapter {
     this.localStream?.getTracks().forEach((t) => t.stop());
     this.localStream = null;
     this.stopScreenShare();
+    for (const timer of this.restartTimers.values()) window.clearTimeout(timer);
+    this.restartTimers.clear();
+    this.restartAttempts.clear();
     for (const [, pc] of this.peers) {
       pc.close();
     }
@@ -362,6 +385,8 @@ class MeshWebRTCAdapter implements RTCAdapter {
       if (channelId !== this.channelId) return;
       const pc = this.peers.get(userId);
       if (pc) {
+        this.clearRestart(userId);
+        this.restartAttempts.delete(userId);
         pc.close();
         this.peers.delete(userId);
         this.pendingIce.delete(userId);
@@ -431,9 +456,18 @@ class MeshWebRTCAdapter implements RTCAdapter {
     const existing = this.peers.get(remoteUserId);
     if (existing) return existing;
 
-    const pc = new RTCPeerConnection({ iceServers: buildIceServers() });
+    const pc = new RTCPeerConnection({ iceServers: this.iceServers });
     this.peers.set(remoteUserId, pc);
     pc.onnegotiationneeded = () => void this.initiateOffer(remoteUserId);
+    pc.oniceconnectionstatechange = () => {
+      if (this.peers.get(remoteUserId) !== pc) return;
+      if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+        this.clearRestart(remoteUserId);
+        this.restartAttempts.delete(remoteUserId);
+      } else if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected') {
+        this.scheduleIceRestart(remoteUserId, pc);
+      }
+    };
 
     if (this.localStream) {
       for (const track of this.localStream.getTracks()) {
@@ -475,6 +509,29 @@ class MeshWebRTCAdapter implements RTCAdapter {
     };
 
     return pc;
+  }
+
+  private clearRestart(remoteUserId: string): void {
+    const timer = this.restartTimers.get(remoteUserId);
+    if (timer !== undefined) window.clearTimeout(timer);
+    this.restartTimers.delete(remoteUserId);
+  }
+
+  private scheduleIceRestart(remoteUserId: string, pc: RTCPeerConnection): void {
+    if (this.restartTimers.has(remoteUserId)) return;
+    const attempts = this.restartAttempts.get(remoteUserId) || 0;
+    const timer = window.setTimeout(() => {
+      this.restartTimers.delete(remoteUserId);
+      if (this.peers.get(remoteUserId) !== pc || pc.connectionState === 'connected') return;
+      if (attempts >= 3) {
+        this.emit({ type: 'error', error: { kind: 'connection-failed', message: 'The media connection could not be restored. Rejoin the room to retry.' } });
+        return;
+      }
+      this.restartAttempts.set(remoteUserId, attempts + 1);
+      pc.restartIce();
+      this.scheduleIceRestart(remoteUserId, pc);
+    }, 8000 * (attempts + 1));
+    this.restartTimers.set(remoteUserId, timer);
   }
 
   private async initiateOffer(remoteUserId: string): Promise<void> {

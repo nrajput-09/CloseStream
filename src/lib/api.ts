@@ -704,6 +704,18 @@ export const api = {
   },
 
   // ---- VOICE, SOUNDBOARD, WATCH PARTY & EVENTS ----
+  async getVoiceIceServers(): Promise<RTCIceServer[]> {
+    if (isMockMode) return [];
+    const config = await request<{
+      iceServers: { urls: string[]; username?: string | null; credential?: string | null }[];
+    }>('/voice/ice-config');
+    return config.iceServers.map(({ urls, username, credential }) => ({
+      urls,
+      username: username || undefined,
+      credential: credential || undefined,
+    }));
+  },
+
   async getVoiceMap(): Promise<Record<string, VoiceParticipant[]>> {
     return isMockMode ? mockBackend.getAllVoiceMap() : Promise.resolve({});
   },
